@@ -26,6 +26,7 @@ function redirectToSignIn(state = null) {
 function App() {
   const location = useSyncExternalStore(subscribeToLocation, getLocation)
   const url = new URL(location)
+  const pageAddress = url.pathname + url.search
   const route = readRoute(url)
   const currentPage = route.page
   const requiresSignIn = route.workspace && !getToken()
@@ -45,10 +46,17 @@ function App() {
 
   useEffect(() => {
     if (currentPage !== 'home' && currentPage !== 'login') return
-    const anchor = currentPage === 'home' && document.getElementById(new URL(location).hash.slice(1))
-    if (anchor) anchor.scrollIntoView()
-    else window.scrollTo(0, 0)
-  }, [currentPage, location])
+    const hash = window.location.hash
+    const legacyHomeLink = currentPage === 'home' && ['#top', '#study-tools', '#how-it-works'].includes(hash)
+    if (legacyHomeLink) {
+      const scroll = window.setTimeout(() => {
+        window.history.replaceState(window.history.state, '', pageAddress)
+        document.getElementById(hash.slice(1))?.scrollIntoView()
+      })
+      return () => window.clearTimeout(scroll)
+    }
+    window.scrollTo(0, 0)
+  }, [currentPage, pageAddress])
 
   useEffect(() => {
     function handleSessionExpired() {
