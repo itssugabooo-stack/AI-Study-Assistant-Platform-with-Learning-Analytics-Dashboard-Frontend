@@ -8,9 +8,11 @@ import {
   generateRoadmap,
 } from "../api/ai";
 import { submitQuizAttempt } from "../api/quizzes";
+import DocumentFlashcards from "../components/DocumentFlashcards";
 import ResourceState from "../components/ResourceState";
 import RoadmapSteps from "../components/RoadmapSteps";
 import Skeleton from "../components/Skeleton";
+import StudyPicker from "../components/StudyPicker";
 import RouteLink from "../components/RouteLink";
 import {
   generationErrorMessage,
@@ -50,6 +52,11 @@ const tools = [
     description: "Get an ordered list of topics to review from this PDF.",
     generate: generateRoadmap,
   },
+];
+
+const toolOptions = [
+  ...(guidedStudyEnabled ? [{ value: "study", label: "Guided study" }] : []),
+  ...tools.map(({ id, label }) => ({ value: id, label })),
 ];
 
 const pdfOpenMessages = {
@@ -368,22 +375,8 @@ function DocumentWorkspacePage({
               </RouteLink>
             ))}
           </nav>
-          <label className="sp-field sp-tool-picker">
-            Study tool
-            <select
-              value={activeTool}
-              onChange={(event) => onSelectTool(event.target.value)}
-            >
-              {guidedStudyEnabled && (
-                <option value="study">Guided study</option>
-              )}
-              {tools.map(({ id, label }) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <StudyPicker className="sp-tool-picker" label="Study tool" value={activeTool}
+            options={toolOptions} onChange={onSelectTool} />
 
           <section
             className="sp-tool-panel"
@@ -458,20 +451,9 @@ function DocumentWorkspacePage({
                 {material.summary || "This PDF returned an empty summary."}
               </p>
             )}
-            {material &&
-              activeTool === "flashcards" &&
-              (material.flashcards?.length ? (
-                <div className="sp-flashcards">
-                  {material.flashcards.map((card, index) => (
-                    <details key={`${card.question}-${index}`}>
-                      <summary>{card.question}</summary>
-                      <p>{card.answer}</p>
-                    </details>
-                  ))}
-                </div>
-              ) : (
-                <p className="sp-muted">This PDF returned no flashcards.</p>
-              ))}
+            {activeTool === "flashcards" && (
+              <DocumentFlashcards key={documentId} documentId={documentId} generated={material?.flashcards} />
+            )}
             {material &&
               activeTool === "roadmap" &&
               (material.steps?.length ? (

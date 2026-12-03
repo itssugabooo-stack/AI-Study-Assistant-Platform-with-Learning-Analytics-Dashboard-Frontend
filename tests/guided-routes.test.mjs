@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { documentPath, readRoute, readReturnPath } from '../src/routes.js'
+import { documentPath, practicePath, readRoute, readReturnPath } from '../src/routes.js'
 
 const url = (path) => new URL(path, 'https://study.test')
 
@@ -42,4 +42,16 @@ test('guided flag is explicitly enabled in production and defaults on in develop
   assert.equal(isGuidedStudyEnabled({ DEV: false, VITE_GUIDED_STUDY_ENABLED: 'true' }), true)
   assert.equal(isGuidedStudyEnabled({ DEV: true }), true)
   assert.equal(isGuidedStudyEnabled({ DEV: true, VITE_GUIDED_STUDY_ENABLED: 'false' }), false)
+})
+
+test('practice links preserve the PDF and attempt kind, with a separate document quiz view', () => {
+  const path = practicePath({ documentId: 7, kind: 'retry' })
+  assert.equal(path, '/practice?document=7&kind=retry')
+  assert.deepEqual(readRoute(url(path), true), {
+    page: 'practice', workspace: true, practiceView: 'guided', practiceDocumentId: '7', practiceKind: 'retry',
+  })
+  assert.equal(readRoute(url(practicePath({ view: 'document-quizzes' })), true).practiceView, 'document-quizzes')
+  assert.equal(readRoute(url('/practice?document=-1&kind=other'), true).practiceDocumentId, null)
+  assert.equal(readRoute(url('/practice?document=-1&kind=other'), true).practiceKind, null)
+  assert.equal(readRoute(url(path), false).practiceView, 'document-quizzes')
 })

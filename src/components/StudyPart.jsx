@@ -12,35 +12,35 @@ const formatScore = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 
 function readDraft(key, questions) {
   try {
     const saved = JSON.parse(sessionStorage.getItem(key))
-    if (!saved?.started) return { started: false, selected: {} }
     const selected = {}
     questions.forEach(({ choices }, index) => {
-      const value = saved.selected?.[index]
+      const value = saved?.selected?.[index]
       if (Number.isInteger(value) && value >= 0 && value < choices.length) selected[index] = value
     })
-    return { started: true, selected }
+    return selected
   } catch {
-    return { started: false, selected: {} }
+    return {}
   }
 }
 
-function StudyQuiz({ quiz, documentId, pending, onSubmit }) {
+function StudyQuiz({ quiz, documentId, pending, onSubmit, focusQuiz }) {
   const key = `studypilot:study-quiz:${documentId}:${quiz.id}`
-  const [draft, setDraft] = useState(() => readDraft(key, quiz.questions))
+  const [selected, setSelected] = useState(() => readDraft(key, quiz.questions))
   const title = useRef(null)
   const total = quiz.questions.length
-  const answers = buildQuizAnswers(quiz.questions, draft.selected)
-  const answeredCount = Object.keys(draft.selected).length
+  const answers = buildQuizAnswers(quiz.questions, selected)
+  const answeredCount = Object.keys(selected).length
   const quizLabel = quiz.kind === 'retry' ? 'Retry quiz' : 'Practice quiz'
 
   useEffect(() => {
-    if (draft.started) title.current?.focus({ preventScroll: true })
-  }, [draft.started])
+    if (focusQuiz) title.current?.focus()
+  }, [focusQuiz])
 
-  function remember(next) {
-    setDraft(next)
+  function selectChoice(index, choiceIndex) {
+    const next = { ...selected, [index]: choiceIndex }
+    setSelected(next)
     try {
-      sessionStorage.setItem(key, JSON.stringify(next))
+      sessionStorage.setItem(key, JSON.stringify({ selected: next }))
     } catch {
       // Draft persistence is optional when browser storage is unavailable.
     }
@@ -56,17 +56,6 @@ function StudyQuiz({ quiz, documentId, pending, onSubmit }) {
     }
   }
 
-  if (!draft.started) {
-    return (
-      <section className="sp-guided-band">
-        <div className="sp-section-heading">
-          <div><h3>{quizLabel} ready</h3><p>{total} {total === 1 ? 'question' : 'questions'}</p></div>
-          <button className="sp-button sp-primary" type="button" onClick={() => remember({ started: true, selected: {} })}>Start quiz</button>
-        </div>
-      </section>
-    )
-  }
-
   return (
     <form className="sp-guided-band sp-guided-quiz" onSubmit={submit} aria-labelledby="guided-quiz-title">
       <div className="sp-section-heading">
@@ -78,8 +67,8 @@ function StudyQuiz({ quiz, documentId, pending, onSubmit }) {
           <legend><span className="sp-guided-question-number">{index + 1}.</span> {item.question}</legend>
           {item.choices.map((choice, choiceIndex) => (
             <label className="sp-choice" key={choiceIndex}>
-              <input type="radio" name={`guided-${quiz.id}-${index}`} value={choiceIndex} checked={draft.selected[index] === choiceIndex}
-                onChange={() => remember({ started: true, selected: { ...draft.selected, [index]: choiceIndex } })} />
+              <input type="radio" name={`guided-${quiz.id}-${index}`} value={choiceIndex} checked={selected[index] === choiceIndex}
+                onChange={() => selectChoice(index, choiceIndex)} />
               <span>{choice}</span>
             </label>
           ))}
@@ -164,6 +153,7 @@ export default function StudyPart({ partId, documentId, onProgress }) {
   const load = useCallback((options) => getStudyPart(partId, options), [partId])
   const resource = useResource(load)
   const [updated, setUpdated] = useState(null)
+  const [generatedQuizId, setGeneratedQuizId] = useState(null)
   const [submittedId, setSubmittedId] = useState(null)
   const mutation = useStudyMutation()
   const part = updated ?? resource.data
@@ -180,6 +170,7 @@ export default function StudyPart({ partId, documentId, onProgress }) {
     const result = await mutation.run((options) => generateStudyQuiz(partId, retry, options))
     if (result) {
       setUpdated(result)
+      setGeneratedQuizId(result.quiz?.id ?? null)
       onProgress(result, Boolean(result.quiz))
     }
   }
@@ -226,9 +217,10 @@ export default function StudyPart({ partId, documentId, onProgress }) {
               {mutation.pending ? 'Generating quiz...' : 'Generate quiz'}
             </button>
           </div>
+          {mutation.pending && <Skeleton label="Generating quiz..." />}
         </section>
       )}
-      {quiz && <StudyQuiz key={quiz.id} quiz={quiz} documentId={documentId} pending={mutation.pending} onSubmit={submitQuiz} />}
+      {quiz && <StudyQuiz key={quiz.id} quiz={quiz} documentId={documentId} pending={mutation.pending} onSubmit={submitQuiz} focusQuiz={quiz.id === generatedQuizId} />}
       {feedback && <StudyFeedback feedback={feedback} documentId={documentId} pending={mutation.pending} onRetry={() => generateQuiz(true)} focusResult={feedback.quiz_id === submittedId} />}
       {mutation.error && <p className="sp-error sp-guided-action-error" role="alert">{mutation.error.message}</p>}
     </article>

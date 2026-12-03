@@ -8,6 +8,7 @@ import GuidedStudyPage from './pages/GuidedStudyPage'
 import StudyDashboardPage from './pages/StudyDashboardPage'
 import PracticePage from './pages/PracticePage'
 import StudyPlanPage from './pages/StudyPlanPage'
+import AccountPage from './pages/AccountPage'
 import ErrorPage from './pages/ErrorPage'
 import PageBoundary from './components/PageBoundary'
 import WorkspaceShell from './components/WorkspaceShell'
@@ -158,10 +159,14 @@ function App() {
       />
       break
     case 'practice':
-      content = <PracticePage onNavigate={navigate} onOpenDocument={(id) => openDocument(id, 'summary')} />
+      content = <PracticePage view={route.practiceView} documentId={route.practiceDocumentId} kind={route.practiceKind}
+        onOpenDocument={(id) => openDocument(id, 'quiz')} />
       break
     case 'study-plan':
       content = <StudyPlanPage onNavigate={navigate} onOpenDocument={openDocument} />
+      break
+    case 'account':
+      content = <AccountPage onDeleted={handleLogout} />
       break
   }
 

@@ -39,4 +39,7 @@ test('guided API uses authenticated methods, snake_case bodies and a cancellable
   assert.deepEqual(await study.submitStudyQuiz(10, answers, options), ['POST', '/study/quizzes/10/submit', { answers }])
   assert.deepEqual(await study.getStudyAnalytics({ ...options, timezone: 'Asia/Bangkok' }), ['GET', '/analytics/study?timezone=Asia%2FBangkok', null])
   assert.deepEqual(await study.getStudyAnalytics({ ...options, documentId: 7, timezone: 'Asia/Bangkok' }), ['GET', '/analytics/study?timezone=Asia%2FBangkok&document_id=7', null])
+  assert.deepEqual(await study.getStudyAttempts(options), ['GET', '/study/attempts', null])
+  assert.deepEqual(await study.getStudyAttempts({ ...options, documentId: 7, kind: 'retry', cursor: 21 }),
+    ['GET', '/study/attempts?document_id=7&kind=retry&cursor=21', null])
 })

@@ -34,14 +34,16 @@ function PrepareSection({ sectionId, onPrepared }) {
   )
 }
 
-function SectionWorkspace({ documentId, section, partId, onPrepared, onProgress }) {
+function SectionWorkspace({ documentId, section, partId, focusHeading, onPrepared, onProgress }) {
   const heading = useRef(null)
   const requestedPart = section.parts.find(({ id }) => String(id) === partId)
   const part = requestedPart ?? section.parts[0]
   const index = section.parts.indexOf(part)
   const previous = section.parts[index - 1]
   const next = section.parts[index + 1]
-  useEffect(() => { heading.current?.focus() }, [partId])
+  useEffect(() => {
+    if (focusHeading) heading.current?.focus()
+  }, [focusHeading, partId])
 
   return (
     <section className="sp-guided-workspace" aria-labelledby="study-section-title">
@@ -104,7 +106,8 @@ export default function GuidedStudyPage({ documentId, sectionId, partId, onUploa
   const refresh = useRef(null)
   const pdf = useStudyPdf(documentId)
   const outline = updatedOutline ?? resource.data
-  const selected = outline?.sections.find(({ id }) => String(id) === sectionId)
+  const requestedSection = outline?.sections.find(({ id }) => String(id) === sectionId)
+  const selected = requestedSection ?? outline?.sections[0]
 
   useEffect(() => () => refresh.current?.abort(), [])
 
@@ -172,6 +175,9 @@ export default function GuidedStudyPage({ documentId, sectionId, partId, onUploa
           {refreshFailed && <div className="sp-guided-notice" role="status">
             Section progress could not refresh. <button className="sp-text-button" type="button" onClick={() => refreshOutline()}>Refresh progress</button>
           </div>}
+          {sectionId && !requestedSection && selected && !editing && (
+            <p className="sp-guided-notice" role="status">That section is no longer in the outline. Showing the first section.</p>
+          )}
           {editing ? <StudyOutlineEditor documentId={documentId} outline={outline}
             onSave={(next) => { setUpdatedOutline(next); setEditing(false) }} onCancel={() => setEditing(false)} onReload={reloadOutline} /> : (
             <div className="sp-guided-layout">
@@ -195,13 +201,11 @@ export default function GuidedStudyPage({ documentId, sectionId, partId, onUploa
                   ))}
                 </ol>
               </nav>
-              {selected
-                ? <SectionWorkspace key={selected.id} documentId={documentId} section={selected} partId={partId} onPrepared={rememberSection} onProgress={refreshOutline} />
-                : <section className="sp-guided-workspace">
-                    <h2>{sectionId ? 'Section not in this outline' : 'Select a section'}</h2>
-                    {sectionId && <p className="sp-muted">Choose a section from the current outline.</p>}
-                    {outline.sections[0] && <RouteLink className="sp-button sp-primary" to={studyPath(documentId, outline.sections[0].id)}>Open first section <span aria-hidden="true">&rarr;</span></RouteLink>}
-                  </section>}
+              {selected ? (
+                <SectionWorkspace key={selected.id} documentId={documentId} section={selected}
+                  partId={requestedSection ? partId : undefined} focusHeading={!!requestedSection}
+                  onPrepared={rememberSection} onProgress={refreshOutline} />
+              ) : <p className="sp-muted">No study sections are available.</p>}
             </div>
           )}
         </>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Logo from '../components/Logo'
+import PasswordField from '../components/PasswordField'
 import ThemeToggle from '../components/ThemeToggle'
 import { loginUser, registerUser } from '../api/auth'
 
@@ -147,15 +148,13 @@ function LoginPage({ mode, sessionExpired, onModeChange, onBack, onLogin, theme,
               Email address
               <input name="email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} aria-invalid={error?.field === 'credentials'} aria-describedby={error?.field === 'credentials' ? 'auth-error' : undefined} />
             </label>
-            <label className="sp-field">
-              Password
-              <input name="password" type="password" autoComplete={isSignup ? 'new-password' : 'current-password'} required value={password} onChange={(event) => setPassword(event.target.value)} aria-invalid={error?.field === 'credentials'} aria-describedby={error?.field === 'credentials' ? 'auth-error' : undefined} />
-            </label>
+            <PasswordField key={mode} label="Password" name="password" autoComplete={isSignup ? 'new-password' : 'current-password'}
+              required value={password} onChange={(event) => setPassword(event.target.value)}
+              aria-invalid={error?.field === 'credentials'} aria-describedby={error?.field === 'credentials' ? 'auth-error' : undefined} />
             {isSignup && (
-              <label className="sp-field">
-                Confirm password
-                <input name="confirmation" type="password" autoComplete="new-password" required value={confirmation} onChange={(event) => setConfirmation(event.target.value)} aria-invalid={error?.field === 'confirmation'} aria-describedby={error?.field === 'confirmation' ? 'auth-error' : undefined} />
-              </label>
+              <PasswordField label="Confirm password" visibilityLabel="password confirmation" name="confirmation"
+                autoComplete="new-password" required value={confirmation} onChange={(event) => setConfirmation(event.target.value)}
+                aria-invalid={error?.field === 'confirmation'} aria-describedby={error?.field === 'confirmation' ? 'auth-error' : undefined} />
             )}
             <div className="sp-form-message">
               <p role="status">{progress || notice}</p>

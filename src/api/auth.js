@@ -27,3 +27,7 @@ export function getCurrentUser(options) {
 export function logoutUser() {
   removeToken()
 }
+
+export function deleteAccount(password, options) {
+  return apiPost('/users/me/delete', { password }, options)
+}

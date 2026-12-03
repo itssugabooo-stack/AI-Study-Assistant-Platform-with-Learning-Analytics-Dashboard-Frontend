@@ -4,7 +4,9 @@ import { generateRoadmap, getStudyMaterials } from '../api/ai'
 import ResourceState from '../components/ResourceState'
 import RoadmapSteps from '../components/RoadmapSteps'
 import Skeleton from '../components/Skeleton'
+import StudyPicker from '../components/StudyPicker'
 import { generationErrorMessage, getPreparationIssue, preparationMessages } from '../documentPreparation'
+import { documentOptions } from '../studyCharts'
 import useResource from '../useResource'
 
 const sourceSelectionKey = 'studypilot:study-plan-document'
@@ -15,6 +17,9 @@ function StudyPlanPage({ onNavigate, onOpenDocument }) {
   const [lastGeneration, setLastGeneration] = useState(null)
   const pending = useRef(false)
   const documents = Array.isArray(resource.data) ? resource.data : resource.data?.documents ?? []
+  const sourceOptions = documentOptions(documents).map((option, index) => documents[index].processing_status === 'no_text'
+    ? { ...option, detail: [option.detail, 'No selectable text'].filter(Boolean).join(' · ') }
+    : option)
   const selectedDocument = documents.find((doc) => String(doc.id) === selection)
     ?? documents.find((doc) => doc.has_extracted_text)
     ?? documents.find((doc) => doc.processing_status !== 'no_text')
@@ -31,8 +36,7 @@ function StudyPlanPage({ onNavigate, onOpenDocument }) {
   const preparationIssue = generation ? generation.issue : selectedDocument?.processing_status
   const generationBlocked = preparationIssue === 'no_text' || preparationIssue === 'missing'
 
-  function chooseSource(event) {
-    const source = event.target.value
+  function chooseSource(source) {
     setSelection(source)
     sessionStorage.setItem(sourceSelectionKey, source)
   }
@@ -67,12 +71,8 @@ function StudyPlanPage({ onNavigate, onOpenDocument }) {
         )}
         {documents.length > 0 && (
           <div className="sp-plan-builder">
-            <label className="sp-field">Source document
-              <select value={documentId ?? ''} disabled={loading} onChange={chooseSource}>
-                {!selectedDocument && <option value="" disabled>Select a PDF</option>}
-                {documents.map((doc) => <option key={doc.id} value={doc.id}>{doc.original_filename}{doc.processing_status === 'no_text' ? ' (no selectable text)' : ''}</option>)}
-              </select>
-            </label>
+            <StudyPicker label="Source document" placeholder="Select a PDF" value={String(documentId ?? '')}
+              options={sourceOptions} disabled={loading} onChange={chooseSource} />
             {!generation && preparationMessages[preparationIssue] && <p className="sp-muted">{preparationMessages[preparationIssue]}</p>}
             <div className="sp-actions">
               <button className="sp-button sp-primary" type="button" onClick={createRoadmap} disabled={!selectedDocument || generationBlocked || loading}>

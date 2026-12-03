@@ -1,18 +1,37 @@
 import { sectionStates } from './guidedStudyData.js'
 
 const dayMs = 86_400_000
+const uploadDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
 
-export function scorePoints(scores) {
-  const ordered = scores.filter(({ score_percentage, created_at }) => (
-    Number.isFinite(score_percentage) && score_percentage >= 0 && score_percentage <= 100
-    && Number.isFinite(Date.parse(created_at))
-  )).sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || a.id - b.id)
+export function overviewDocuments(documents, documentId) {
+  if (documentId) return documents.filter(({ id }) => String(id) === String(documentId))
+  const rank = (doc) => doc.needs_review ? 0 : doc.in_progress ? 1 : 2
+  return [...documents].sort((a, b) => rank(a) - rank(b)).slice(0, 3)
+}
 
-  return ordered.map((score, index) => ({
-    ...score,
-    x: ordered.length === 1 ? 50 : 100 * index / (ordered.length - 1),
-    y: 100 - score.score_percentage,
+export function documentOptions(documents) {
+  const names = new Map()
+  const dates = new Map()
+  const options = documents.map(({ id, title, original_filename, created_at }) => {
+    const label = title ?? original_filename
+    const day = Number.isFinite(Date.parse(created_at)) ? uploadDate.format(new Date(created_at)) : ''
+    const key = JSON.stringify([label, day])
+    names.set(label, (names.get(label) ?? 0) + 1)
+    dates.set(key, (dates.get(key) ?? 0) + 1)
+    return { label, value: String(id), day, key }
+  })
+  return options.map(({ label, value, day, key }) => ({
+    value, label,
+    detail: names.get(label) < 2 ? undefined
+      : (day ? `Uploaded ${day}${dates.get(key) > 1 ? ` · #${value}` : ''}` : `Upload #${value}`),
   }))
+}
+
+export function reviewProgressChart(review) {
+  if (review == null) return null
+  const { resolved, needs_review: needsReview } = review
+  const total = resolved + needsReview
+  return { resolved, needsReview, total, recoveredPercentage: total ? 100 * resolved / total : 0 }
 }
 
 export function sectionProgress(documents, documentId) {
