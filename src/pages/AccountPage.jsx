@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { deleteAccount, getCurrentUser } from '../api/auth'
+import ChangePasswordForm from '../components/ChangePasswordForm'
 import DeleteDialog from '../components/DeleteDialog'
 import ResourceState from '../components/ResourceState'
 import useResource from '../useResource'
@@ -21,6 +22,12 @@ export default function AccountPage({ onDeleted }) {
           </dl>
         )}
       </section>
+      {profile.status === 'success' && (
+        <section className="sp-guided-band" aria-labelledby="account-password-heading">
+          <h2 id="account-password-heading">Change password</h2>
+          <ChangePasswordForm />
+        </section>
+      )}
       <section className="sp-guided-band" aria-labelledby="account-delete-heading">
         <h2 id="account-delete-heading">Delete account</h2>
         <p className="sp-muted">Permanently delete your account, PDFs, and study history.</p>

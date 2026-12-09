@@ -268,6 +268,19 @@ p { line-height: 1.6; overflow-wrap: anywhere; }
 .sp-field input::placeholder { color: var(--muted); opacity: 1; }
 .sp-field input[aria-invalid="true"] { border-color: var(--error); }
 .sp-password-control { position: relative; }
+.sp-password-feedback {
+  display: flex; align-items: flex-start; gap: 6px;
+  margin-top: -6px; min-width: 0; overflow-wrap: anywhere;
+  color: var(--muted); font-size: .82rem; line-height: 1.45;
+}
+.sp-password-feedback svg { flex: 0 0 14px; margin-top: 2px; }
+.sp-password-feedback[data-tone="success"] { color: var(--accent); }
+.sp-password-feedback[data-tone="error"], .sp-password-hint { color: var(--error); }
+.sp-password-hint, .sp-password-change-status { font-size: .89rem; }
+.sp-password-change-form { display: grid; gap: 13px; margin-top: 14px; max-width: 405px; }
+.sp-password-change-actions > .sp-button { min-width: 156px; }
+.sp-password-change-status { color: var(--accent); }
+.sp-password-change-status:empty { position: absolute; }
 .sp-password-control input { padding-inline-end: 46px; }
 .sp-password-control input::-ms-reveal { display: none; }
 .sp-password-toggle {
