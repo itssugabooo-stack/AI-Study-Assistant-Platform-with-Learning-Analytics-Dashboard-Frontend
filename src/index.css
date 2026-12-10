@@ -487,6 +487,26 @@ p { line-height: 1.6; overflow-wrap: anywhere; }
   margin-top: 16px; padding: 10px 12px; border-radius: 8px; background: var(--wash); color: var(--ink);
 }
 .sp-auth-form form { display: grid; gap: 13px; margin-top: 23px; }
+.sp-google-sign-in { display: grid; gap: 14px; margin-top: 22px; }
+.sp-google-sign-in + form { margin-top: 14px; }
+.sp-google-button {
+  display: grid; grid-template-columns: 18px minmax(0, 1fr) 18px; align-items: center; gap: 10px;
+  width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 8px;
+  border: 1px solid #747775; background: #fff; color: #1f1f1f;
+  font: 500 14px/20px 'Google Sans', Arial, sans-serif;
+}
+.sp-google-button img { display: block; width: 18px; height: 18px; }
+.sp-google-button:hover:not(:disabled) { background: #eef3fb; }
+[data-theme="night"] .sp-google-button { background: #131314; color: #e3e3e3; border-color: #8e918f; }
+[data-theme="night"] .sp-google-button img { box-shadow: 0 0 0 2px #fff; background: #fff; border-radius: 2px; }
+[data-theme="night"] .sp-google-button:hover:not(:disabled) { background: #28292b; }
+.sp-google-button:disabled { cursor: wait; opacity: .72; }
+.sp-auth-divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: .85rem; }
+.sp-auth-divider::before, .sp-auth-divider::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
+.sp-google-return { margin-top: 20px; }
+.sp-connected-account > :is(p, button, form) { margin-top: 14px; }
+.sp-google-link-form { display: grid; gap: 14px; max-width: 440px; }
+.sp-account-page .sp-text-button { margin-inline-start: 8px; }
 .sp-auth-image { min-height: 430px; border-radius: 20px; background: #163d37 url("/images/study-desk.jpg") center 57% / cover; }
 
 .sp-auth-submit { width: 100%; }

@@ -21,6 +21,7 @@ export function readRoute(url, guided = guidedStudyEnabled) {
   if (pathname === '/sign-in' || pathname === '/sign-up') {
     return { page: 'login', mode: pathname === '/sign-up' ? 'signup' : 'login' }
   }
+  if (pathname === '/auth/google/complete') return { page: 'google-complete' }
 
   if (pathname === workspacePaths.practice) {
     const practiceView = !guided || url.searchParams.get('view') === 'document-quizzes' ? 'document-quizzes' : 'guided'

@@ -3,8 +3,10 @@ import Logo from '../components/Logo'
 import PasswordField from '../components/PasswordField'
 import PasswordHint from '../components/PasswordHint'
 import ThemeToggle from '../components/ThemeToggle'
-import { loginUser, registerUser } from '../api/auth'
+import { getGoogleAuthConfig, loginUser, registerUser } from '../api/auth'
+import { googleErrorMessage, startGoogleFlow } from '../security/googleFlow'
 import usePasswordPolicy from '../security/usePasswordPolicy'
+import useResource from '../useResource'
 
 const SLOW_THRESHOLD = 5_000
 const REQUEST_LIMIT = 20_000
@@ -17,7 +19,7 @@ function signInError(error) {
   return 'The sign-in service is unavailable. Try again in a moment.'
 }
 
-function LoginPage({ mode, sessionExpired, onModeChange, onBack, onLogin, theme, onToggleTheme }) {
+function LoginPage({ mode, returnPath, sessionExpired, authNotice, onModeChange, onBack, onLogin, theme, onToggleTheme }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [fullName, setFullName] = useState('')
@@ -25,7 +27,10 @@ function LoginPage({ mode, sessionExpired, onModeChange, onBack, onLogin, theme,
   const [progress, setProgress] = useState('')
   const [notice, setNotice] = useState('')
   const [error, setError] = useState(null)
+  const [googlePending, setGooglePending] = useState(false)
+  const [googleError, setGoogleError] = useState('')
   const activeRequest = useRef(null)
+  const googleConfig = useResource(getGoogleAuthConfig)
   const isSignup = mode === 'signup'
   const policy = usePasswordPolicy(password, isSignup)
   const mismatch = isSignup && Boolean(confirmation) && password !== confirmation
@@ -40,6 +45,8 @@ function LoginPage({ mode, sessionExpired, onModeChange, onBack, onLogin, theme,
     activeRequest.current = null
     setProgress('')
     setError(null)
+    setGooglePending(false)
+    setGoogleError('')
     setNotice('')
     setPassword('')
     setConfirmation('')
@@ -52,11 +59,29 @@ function LoginPage({ mode, sessionExpired, onModeChange, onBack, onLogin, theme,
     onBack()
   }
 
+  async function handleGoogle() {
+    if (activeRequest.current) return
+    const controller = new AbortController()
+    activeRequest.current = controller
+    setGooglePending(true)
+    setGoogleError('')
+    setError(null)
+    try {
+      await startGoogleFlow({ mode, returnPath, signal: controller.signal })
+    } catch (failure) {
+      if (controller.signal.aborted || activeRequest.current !== controller) return
+      setGoogleError(googleErrorMessage(failure, 'sign-in'))
+      setGooglePending(false)
+      activeRequest.current = null
+    }
+  }
+
   async function handleSubmit(event) {
     event.preventDefault()
     if (activeRequest.current || (isSignup && !canCreate)) return
 
     setError(null)
+    setGoogleError('')
     setNotice('')
     const cleanEmail = email.trim()
 
@@ -137,6 +162,18 @@ function LoginPage({ mode, sessionExpired, onModeChange, onBack, onLogin, theme,
           {sessionExpired && (
             <p className="sp-auth-session-notice" role="alert">Your session expired. Sign in to continue.</p>
           )}
+          {authNotice && <p className="sp-auth-session-notice" role="status">{authNotice}</p>}
+          {googleConfig.data?.enabled === true && (
+            <div className="sp-google-sign-in">
+              <button className="sp-google-button" type="button" onClick={handleGoogle}
+                disabled={googlePending || Boolean(progress)} aria-busy={googlePending}>
+                <img src="/images/google-g.png" width="18" height="18" alt="" />
+                <span>{googlePending ? 'Opening Google...' : 'Continue with Google'}</span>
+              </button>
+              {googleError && <p className="sp-error" role="alert">{googleError}</p>}
+              <div className="sp-auth-divider" aria-hidden="true">or</div>
+            </div>
+          )}
           <form onSubmit={handleSubmit}>
             {isSignup && (
               <label className="sp-field">
@@ -165,7 +202,7 @@ function LoginPage({ mode, sessionExpired, onModeChange, onBack, onLogin, theme,
               <p role="status">{progress || notice}</p>
               {error && <p role="alert" id="auth-error">{error.message}</p>}
             </div>
-            <button className="sp-button sp-primary sp-auth-submit" type="submit" disabled={Boolean(progress) || (isSignup && !canCreate)}>
+            <button className="sp-button sp-primary sp-auth-submit" type="submit" disabled={googlePending || Boolean(progress) || (isSignup && !canCreate)}>
               {progress ? (isSignup ? 'Creating account…' : 'Signing in…') : error?.retry ? 'Try again' : isSignup ? 'Create account' : 'Sign in'}
             </button>
           </form>
