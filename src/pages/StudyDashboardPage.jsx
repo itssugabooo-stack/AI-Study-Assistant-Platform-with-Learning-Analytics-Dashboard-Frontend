@@ -2,13 +2,14 @@ import { useCallback, useLayoutEffect, useState } from 'react'
 import { getStudyAnalytics } from '../api/study'
 import ResourceState from '../components/ResourceState'
 import RouteLink from '../components/RouteLink'
-import { StudyDailyAttempts, StudyScoreChart, StudySectionProgress } from '../components/StudyCharts'
-import { studyPath, workspacePaths } from '../routes'
+import StudyAttemptList from '../components/StudyAttemptList'
+import { StudyDailyAttempts, StudyReviewFocus, StudyReviewProgress, StudySectionProgress } from '../components/StudyCharts'
+import StudyPicker from '../components/StudyPicker'
+import { practicePath, studyPath, workspacePaths } from '../routes'
+import { documentOptions } from '../studyCharts'
 import useResource from '../useResource'
 
 const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
-const dateFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric', timeZone })
-const numberFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 })
 const loadAll = (options) => getStudyAnalytics({ ...options, timezone: timeZone })
 
 function ResumeStudy({ action, hasDocuments, onUpload }) {
@@ -33,23 +34,15 @@ function ResumeStudy({ action, hasDocuments, onUpload }) {
   )
 }
 
-function RecentAttempts({ attempts }) {
+function RecentAttempts({ attempts, documentId }) {
   return (
     <section className="sp-guided-band" aria-labelledby="study-recent-title">
       <div className="sp-section-heading">
         <div><h2 id="study-recent-title">Recent attempts</h2></div>
-        <RouteLink to={workspacePaths.practice} className="sp-text-button">Legacy quiz history <span aria-hidden="true">&#8599;</span></RouteLink>
+        <RouteLink to={practicePath({ documentId })} className="sp-text-button">View all attempts <span aria-hidden="true">&rarr;</span></RouteLink>
       </div>
       {attempts.length ? (
-        <ul className="sp-study-recent">
-          {attempts.map((attempt) => (
-            <li key={attempt.id}>
-              <div><h3>{attempt.section_title}</h3><p>{attempt.document_title} / Part {attempt.part_number}</p></div>
-              <div><span>{attempt.kind === 'retry' ? 'Retry' : 'First attempt'}</span><time dateTime={attempt.created_at}>{dateFormat.format(new Date(attempt.created_at))}</time></div>
-              <div className="sp-study-recent-score"><strong>{numberFormat.format(attempt.score_percentage)}%</strong><span>{attempt.correct_answers}/{attempt.total_questions} correct</span></div>
-            </li>
-          ))}
-        </ul>
+        <StudyAttemptList attempts={attempts.slice(0, 5)} />
       ) : <p className="sp-muted">No submitted attempts yet.</p>}
     </section>
   )
@@ -58,12 +51,13 @@ function RecentAttempts({ attempts }) {
 function StudyMetrics({ data, documentId }) {
   return (
     <>
-      <StudyScoreChart scores={data.scores} timeZone={timeZone} />
       <div className="sp-study-overview">
+        <StudyReviewProgress review={data.review_progress} />
+        <StudyReviewFocus targets={data.review_targets} documents={data.documents} />
         <StudySectionProgress documents={data.documents} documentId={documentId} />
         <StudyDailyAttempts attempts={data.daily_attempts} timeZone={timeZone} />
       </div>
-      <RecentAttempts attempts={data.recent_attempts} />
+      <RecentAttempts attempts={data.recent_attempts} documentId={documentId} />
     </>
   )
 }
@@ -103,12 +97,8 @@ export default function StudyDashboardPage({ onUpload }) {
           <ResumeStudy action={data.next_action} hasDocuments={data.documents.length > 0} onUpload={onUpload} />
           {data.documents.length > 0 && (
             <div className="sp-study-filter">
-              <label className="sp-field">Document
-                <select value={documentId} onChange={(event) => setDocumentId(event.target.value)}>
-                  <option value="">All documents</option>
-                  {data.documents.map(({ id, title }) => <option value={id} key={id}>{title}</option>)}
-                </select>
-              </label>
+              <StudyPicker label="Document" value={documentId} onChange={setDocumentId}
+                options={[{ value: '', label: 'All documents' }, ...documentOptions(data.documents)]} />
             </div>
           )}
           {documentId ? <FilteredMetrics key={documentId} documentId={documentId} /> : <StudyMetrics data={data} />}

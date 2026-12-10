@@ -17,6 +17,7 @@ export function removeToken() {
 }
 
 async function readResponse(response, signal) {
+  if (response.status === 204) return null;
   if (response.ok) return response.json();
 
   let message =
@@ -116,4 +117,8 @@ export function apiPatch(path, data, { signal } = {}) {
     },
     true,
   );
+}
+
+export function apiDelete(path, { signal } = {}) {
+  return request(path, { method: "DELETE", signal }, true);
 }

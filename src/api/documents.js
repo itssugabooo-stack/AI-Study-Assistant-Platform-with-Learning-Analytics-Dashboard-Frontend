@@ -1,4 +1,4 @@
-import { apiGet, apiGetBlob, apiPostForm, getToken } from "./client";
+import { apiDelete, apiGet, apiGetBlob, apiPostForm, getToken } from "./client";
 
 export async function getDocuments(options) {
     return apiGet("/documents", options);
@@ -10,6 +10,10 @@ export async function getDocument(documentId, options){
 
 export async function getDocumentPdf(documentId, options) {
     return apiGetBlob(`/documents/${encodeURIComponent(documentId)}/file`, options);
+}
+
+export function deleteDocument(documentId, options) {
+    return apiDelete(`/documents/${encodeURIComponent(documentId)}`, options);
 }
 
 

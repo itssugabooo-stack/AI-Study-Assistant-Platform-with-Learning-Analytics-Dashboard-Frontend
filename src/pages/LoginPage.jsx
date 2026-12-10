@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import Logo from '../components/Logo'
+import PasswordField from '../components/PasswordField'
+import PasswordHint from '../components/PasswordHint'
 import ThemeToggle from '../components/ThemeToggle'
 import { loginUser, registerUser } from '../api/auth'
+import usePasswordPolicy from '../security/usePasswordPolicy'
 
 const SLOW_THRESHOLD = 5_000
 const REQUEST_LIMIT = 20_000
@@ -24,6 +27,9 @@ function LoginPage({ mode, sessionExpired, onModeChange, onBack, onLogin, theme,
   const [error, setError] = useState(null)
   const activeRequest = useRef(null)
   const isSignup = mode === 'signup'
+  const policy = usePasswordPolicy(password, isSignup)
+  const mismatch = isSignup && Boolean(confirmation) && password !== confirmation
+  const canCreate = policy.allowed && password === confirmation && Boolean(email.trim() && fullName.trim())
 
   useEffect(() => () => {
     activeRequest.current?.abort()
@@ -48,16 +54,11 @@ function LoginPage({ mode, sessionExpired, onModeChange, onBack, onLogin, theme,
 
   async function handleSubmit(event) {
     event.preventDefault()
-    if (activeRequest.current) return
+    if (activeRequest.current || (isSignup && !canCreate)) return
 
     setError(null)
     setNotice('')
     const cleanEmail = email.trim()
-
-    if (isSignup && password !== confirmation) {
-      setError({ message: 'Enter the same password in both fields.', field: 'confirmation' })
-      return
-    }
 
     const controller = new AbortController()
     const { signal } = controller
@@ -147,21 +148,24 @@ function LoginPage({ mode, sessionExpired, onModeChange, onBack, onLogin, theme,
               Email address
               <input name="email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} aria-invalid={error?.field === 'credentials'} aria-describedby={error?.field === 'credentials' ? 'auth-error' : undefined} />
             </label>
-            <label className="sp-field">
-              Password
-              <input name="password" type="password" autoComplete={isSignup ? 'new-password' : 'current-password'} required value={password} onChange={(event) => setPassword(event.target.value)} aria-invalid={error?.field === 'credentials'} aria-describedby={error?.field === 'credentials' ? 'auth-error' : undefined} />
-            </label>
+            <PasswordField key={mode} label="Password" name="password" autoComplete={isSignup ? 'new-password' : 'current-password'}
+              required value={password} onChange={(event) => setPassword(event.target.value)}
+              aria-invalid={error?.field === 'credentials' || (isSignup && policy.tone === 'error')}
+              aria-describedby={isSignup ? 'signup-password-hint' : error?.field === 'credentials' ? 'auth-error' : undefined} />
             {isSignup && (
-              <label className="sp-field">
-                Confirm password
-                <input name="confirmation" type="password" autoComplete="new-password" required value={confirmation} onChange={(event) => setConfirmation(event.target.value)} aria-invalid={error?.field === 'confirmation'} aria-describedby={error?.field === 'confirmation' ? 'auth-error' : undefined} />
-              </label>
+              <>
+                <PasswordHint id="signup-password-hint" policy={policy} />
+                <PasswordField label="Confirm password" visibilityLabel="password confirmation" name="confirmation"
+                  autoComplete="new-password" required value={confirmation} onChange={(event) => setConfirmation(event.target.value)}
+                  aria-invalid={mismatch} aria-describedby={mismatch ? 'signup-password-mismatch' : undefined} />
+                {mismatch && <p className="sp-password-hint" id="signup-password-mismatch">The passwords do not match.</p>}
+              </>
             )}
             <div className="sp-form-message">
               <p role="status">{progress || notice}</p>
               {error && <p role="alert" id="auth-error">{error.message}</p>}
             </div>
-            <button className="sp-button sp-primary sp-auth-submit" type="submit" disabled={Boolean(progress)}>
+            <button className="sp-button sp-primary sp-auth-submit" type="submit" disabled={Boolean(progress) || (isSignup && !canCreate)}>
               {progress ? (isSignup ? 'Creating account…' : 'Signing in…') : error?.retry ? 'Try again' : isSignup ? 'Create account' : 'Sign in'}
             </button>
           </form>

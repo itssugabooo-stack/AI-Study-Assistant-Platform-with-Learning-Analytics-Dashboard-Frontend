@@ -1,18 +1,47 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-test('score chart uses valid real attempts in chronological order, including a real zero', async () => {
-  const { scorePoints } = await import('../src/studyCharts.js')
-  const points = scorePoints([
-    { id: 2, created_at: '2026-11-23T12:00:00Z', score_percentage: 80 },
-    { id: 1, created_at: '2026-11-22T12:00:00Z', score_percentage: 0 },
-    { id: 5, created_at: '2026-11-21T12:00:00Z', score_percentage: null },
-    { id: 6, created_at: 'bad', score_percentage: 40 },
-    { id: 7, created_at: '2026-11-21T12:00:00Z', score_percentage: 110 },
+test('overview shows three PDFs, with review and active work first, without hiding a selected PDF', async () => {
+  const { overviewDocuments } = await import('../src/studyCharts.js')
+  const documents = [
+    { id: 4, not_started: 1 }, { id: 3, practiced: 1 },
+    { id: 2, in_progress: 1 }, { id: 1, needs_review: 1 },
+  ]
+  assert.deepEqual(overviewDocuments(documents).map(({ id }) => id), [1, 2, 4])
+  assert.deepEqual(overviewDocuments(documents, '3').map(({ id }) => id), [3])
+  assert.deepEqual(documents.map(({ id }) => id), [4, 3, 2, 1])
+})
+
+test('PDF options preserve full titles and disambiguate identical names', async () => {
+  const { documentOptions } = await import('../src/studyCharts.js')
+  const options = documentOptions([
+    { id: 1, title: 'Lecture.pdf', created_at: '2026-12-01T12:00:00Z' },
+    { id: 2, title: 'Lecture.pdf', created_at: '2026-12-01T12:00:00Z' },
+    { id: 3, original_filename: 'Workshop Notes.pdf', created_at: '2026-12-01T12:00:00Z' },
   ])
-  assert.deepEqual(points.map(({ id, x, y }) => [id, x, y]), [[1, 0, 100], [2, 100, 20]])
-  assert.equal(scorePoints([points[0]])[0].x, 50)
-  assert.deepEqual(scorePoints([]), [])
+  assert.deepEqual(options.map(({ value, label }) => [value, label]), [
+    ['1', 'Lecture.pdf'], ['2', 'Lecture.pdf'], ['3', 'Workshop Notes.pdf'],
+  ])
+  assert.match(options[0].detail, /Uploaded .* #1/)
+  assert.match(options[1].detail, /Uploaded .* #2/)
+  assert.equal(options[2].detail, undefined)
+})
+
+test('review chart shows the share of missed concepts recovered', async () => {
+  const { reviewProgressChart } = await import('../src/studyCharts.js')
+  assert.deepEqual(reviewProgressChart({ resolved: 3, needs_review: 2 }), {
+    resolved: 3, needsReview: 2, total: 5, recoveredPercentage: 60,
+  })
+  assert.equal(reviewProgressChart({ resolved: 0, needs_review: 2 }).recoveredPercentage, 0)
+  assert.equal(reviewProgressChart({ resolved: 3, needs_review: 0 }).recoveredPercentage, 100)
+})
+
+test('review chart distinguishes no missed concepts from missing analytics', async () => {
+  const { reviewProgressChart } = await import('../src/studyCharts.js')
+  assert.deepEqual(reviewProgressChart({ resolved: 0, needs_review: 0 }), {
+    resolved: 0, needsReview: 0, total: 0, recoveredPercentage: 0,
+  })
+  assert.equal(reviewProgressChart(undefined), null)
 })
 
 test('section segments retain actual counts and filter only the selected document', async () => {

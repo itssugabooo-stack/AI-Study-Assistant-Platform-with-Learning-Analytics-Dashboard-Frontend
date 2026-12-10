@@ -17,3 +17,11 @@ export function getStudyAnalytics({ documentId, timezone, signal }) {
   if (documentId) query.set('document_id', documentId)
   return apiGet(`/analytics/study?${query}`, { signal })
 }
+
+export function getStudyAttempts({ documentId, kind, cursor, signal } = {}) {
+  const query = new URLSearchParams()
+  if (documentId) query.set('document_id', documentId)
+  if (kind) query.set('kind', kind)
+  if (cursor) query.set('cursor', cursor)
+  return apiGet(query.size ? `/study/attempts?${query}` : '/study/attempts', { signal })
+}

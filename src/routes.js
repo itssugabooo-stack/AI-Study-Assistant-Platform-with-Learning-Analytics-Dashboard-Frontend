@@ -5,6 +5,7 @@ export const workspacePaths = {
   library: '/library',
   practice: '/practice',
   'study-plan': '/study-plan',
+  account: '/account',
 }
 
 const workspacePages = new Map(Object.entries(workspacePaths).map(([page, path]) => [path, page]))
@@ -19,6 +20,16 @@ export function readRoute(url, guided = guidedStudyEnabled) {
   if (pathname === '/' || pathname === '/index.html') return { page: 'home' }
   if (pathname === '/sign-in' || pathname === '/sign-up') {
     return { page: 'login', mode: pathname === '/sign-up' ? 'signup' : 'login' }
+  }
+
+  if (pathname === workspacePaths.practice) {
+    const practiceView = !guided || url.searchParams.get('view') === 'document-quizzes' ? 'document-quizzes' : 'guided'
+    const kind = url.searchParams.get('kind')
+    return {
+      page: 'practice', workspace: true, practiceView,
+      practiceDocumentId: readId(url.searchParams.get('document')),
+      practiceKind: kind === 'initial' || kind === 'retry' ? kind : null,
+    }
   }
 
   const workspacePage = workspacePages.get(pathname)
@@ -53,6 +64,14 @@ export function studyPath(documentId, sectionId, partId) {
     if (partId != null) query.set('part', partId)
   }
   return `${documentPath(documentId)}?${query}`
+}
+
+export function practicePath({ view, documentId, kind } = {}) {
+  const query = new URLSearchParams()
+  if (view === 'document-quizzes') query.set('view', view)
+  if (documentId) query.set('document', documentId)
+  if (kind) query.set('kind', kind)
+  return query.size ? `${workspacePaths.practice}?${query}` : workspacePaths.practice
 }
 
 export function authPath(mode, next) {
