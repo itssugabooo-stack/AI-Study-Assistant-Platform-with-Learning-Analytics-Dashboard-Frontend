@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
+import GoogleCompletePage from './pages/GoogleCompletePage'
 import DashboardPage from './pages/DashboardPage'
 import DocumentsPage from './pages/DocumentsPage'
 import DocumentWorkspacePage from './pages/DocumentWorkspacePage'
@@ -110,6 +111,10 @@ function App() {
     return <ErrorPage {...publicRecovery} title="Page not found" description="This address doesn’t match a page in StudyPilot." />
   }
 
+  if (currentPage === 'google-complete') {
+    return <GoogleCompletePage {...themeControls} />
+  }
+
   if (currentPage === 'home' || currentPage === 'login') {
     const returnPath = readReturnPath(url)
     const destination = returnPath ?? workspacePaths.dashboard
@@ -126,6 +131,8 @@ function App() {
           : <LoginPage
               {...themeControls}
               mode={route.mode}
+              returnPath={returnPath}
+              authNotice={window.history.state?.googleNotice}
               sessionExpired={route.mode === 'login' && window.history.state?.sessionExpired === true}
               onBack={openHome}
               onModeChange={(mode, options) => navigateTo(authPath(mode, returnPath), options)}
@@ -166,7 +173,7 @@ function App() {
       content = <StudyPlanPage onNavigate={navigate} onOpenDocument={openDocument} />
       break
     case 'account':
-      content = <AccountPage onDeleted={handleLogout} />
+      content = <AccountPage onDeleted={handleLogout} googleNotice={window.history.state?.googleNotice} />
       break
   }
 

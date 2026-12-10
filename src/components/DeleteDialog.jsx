@@ -11,7 +11,10 @@ function deleteError(error) {
   return 'We could not complete the deletion. Please try again.'
 }
 
-export default function DeleteDialog({ title, description, confirmText, requiresPassword = false, onDelete, onCancel, onDeleted }) {
+export default function DeleteDialog({
+  title, description, confirmText, requiresPassword = false, onDelete, onCancel, onDeleted,
+  pendingText = 'Deleting...', formatError = deleteError,
+}) {
   const titleId = useId()
   const descriptionId = useId()
   const dialog = useRef(null)
@@ -34,7 +37,7 @@ export default function DeleteDialog({ title, description, confirmText, requires
       await onDelete({ signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]), ...(requiresPassword && { password }) })
       return true
     })
-    if (deleted) onDeleted()
+    if (deleted) onDeleted?.()
     else if (requiresPassword) setPassword('')
   }
 
@@ -49,12 +52,12 @@ export default function DeleteDialog({ title, description, confirmText, requires
             onChange={(event) => setPassword(event.target.value)} autoComplete="current-password"
             required disabled={mutation.pending} />
         )}
-        {mutation.error && <p className="sp-error" role="alert">{deleteError(mutation.error)}</p>}
-        {mutation.pending && <span className="sp-visually-hidden" role="status">Deleting...</span>}
+        {mutation.error && <p className="sp-error" role="alert">{formatError(mutation.error)}</p>}
+        {mutation.pending && <span className="sp-visually-hidden" role="status">{pendingText}</span>}
         <div className="sp-actions">
           <button className="sp-button sp-secondary" ref={cancel} type="button" onClick={onCancel} disabled={mutation.pending}>Cancel</button>
           <button className="sp-button sp-danger" type="submit" disabled={!confirmed || mutation.pending}>
-            {mutation.pending ? 'Deleting...' : confirmText}
+            {mutation.pending ? pendingText : confirmText}
           </button>
         </div>
       </form>

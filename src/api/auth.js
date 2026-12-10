@@ -46,3 +46,15 @@ export function logoutUser() {
 export function deleteAccount(password, options) {
   return apiPost('/users/me/delete', { password }, options)
 }
+
+export function getGoogleAuthConfig({ signal } = {}) {
+  return apiGet('/auth/google/config', { auth: false, signal })
+}
+
+export function startGoogleAuth(body, { signIn, signal }) {
+  return apiPost(signIn ? '/auth/google/start' : '/users/me/google/start', body, { auth: !signIn, signal })
+}
+
+export function finishGoogleAuth(body, { signIn, signal }) {
+  return apiPost(signIn ? '/auth/google/finish' : '/users/me/google/finish', body, { auth: !signIn, signal })
+}

@@ -81,8 +81,8 @@ async function request(path, options, auth, read = readResponse) {
   return read(response, options.signal);
 }
 
-export function apiGet(path, { signal } = {}) {
-  return request(path, { signal }, true);
+export function apiGet(path, { auth = true, signal } = {}) {
+  return request(path, { signal }, auth);
 }
 
 export function apiGetBlob(path, { signal } = {}) {
