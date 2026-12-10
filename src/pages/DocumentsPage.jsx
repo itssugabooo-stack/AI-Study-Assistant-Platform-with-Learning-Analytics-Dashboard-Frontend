@@ -6,7 +6,7 @@ import ResourceState from '../components/ResourceState'
 import RouteLink from '../components/RouteLink'
 import StudyPicker from '../components/StudyPicker'
 import { guidedStudyEnabled } from '../guidedStudyFlag'
-import { documentPath } from '../routes'
+import { documentPath, publicDocumentId } from '../routes'
 import useResource from '../useResource'
 
 const filters = [
@@ -247,7 +247,7 @@ function DocumentsPage({ showUploadInitially }) {
                 <p>{doc.has_extracted_text ? 'Text ready' : 'Text unavailable'}</p>
               </div>
               <div className="sp-row-actions">
-                <RouteLink className="sp-button sp-secondary" to={documentPath(doc.id)}
+                <RouteLink className="sp-button sp-secondary" to={documentPath(publicDocumentId(doc))}
                   aria-label={`${guidedStudyEnabled ? 'Study' : 'Open workspace for'} ${doc.original_filename}`}>
                   {guidedStudyEnabled ? 'Study PDF' : 'Open workspace'} <span aria-hidden="true">&rarr;</span>
                 </RouteLink>
@@ -261,7 +261,7 @@ function DocumentsPage({ showUploadInitially }) {
       {deleting && (
         <DeleteDialog title="Permanently delete this PDF?"
           description={`"${deleting.original_filename}" and its saved study materials, flashcards, and practice history will be permanently deleted.`}
-          confirmText="Delete PDF" onDelete={(options) => deleteDocument(deleting.id, options)}
+          confirmText="Delete PDF" onDelete={(options) => deleteDocument(publicDocumentId(deleting), options)}
           onCancel={() => setDeleting(null)} onDeleted={() => handleDeleted(deleting.id)} />
       )}
     </div>

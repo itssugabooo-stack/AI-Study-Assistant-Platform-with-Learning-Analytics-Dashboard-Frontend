@@ -452,7 +452,7 @@ function DocumentWorkspacePage({
               </p>
             )}
             {activeTool === "flashcards" && (
-              <DocumentFlashcards key={documentId} documentId={documentId} generated={material?.flashcards} />
+              <DocumentFlashcards key={document.id} documentId={document.id} generated={material?.flashcards} />
             )}
             {material &&
               activeTool === "roadmap" &&

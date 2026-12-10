@@ -7,7 +7,7 @@ import RouteLink from '../components/RouteLink'
 import StudyAttemptList from '../components/StudyAttemptList'
 import StudyPicker from '../components/StudyPicker'
 import { guidedStudyEnabled } from '../guidedStudyFlag'
-import { navigateTo, practicePath, workspacePaths } from '../routes'
+import { navigateTo, practicePath, publicDocumentId, workspacePaths } from '../routes'
 import { documentOptions } from '../studyCharts'
 import useResource from '../useResource'
 import useStudyMutation from '../useStudyMutation'
@@ -80,11 +80,11 @@ function GuidedHistory({ documents, documentId, kind }) {
   )
 }
 
-function DocumentQuizHistory({ materials, onOpenDocument }) {
+function DocumentQuizHistory({ materials, loadingDocuments, onOpenDocument }) {
   const resource = useResource(getQuizAttempts)
   const [filter, setFilter] = useState('all')
   const entries = Array.isArray(resource.data) ? resource.data : resource.data?.attempts ?? []
-  const files = new Map(materials.map((doc) => [String(doc.id), doc.original_filename]))
+  const files = new Map(materials.map((doc) => [String(doc.id), doc]))
   const attempts = [...entries].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
   const visible = attempts.filter((item) => filter === 'all' || (Number(item.score_percentage) < reviewThreshold) === (filter === 'review'))
 
@@ -108,14 +108,16 @@ function DocumentQuizHistory({ materials, onOpenDocument }) {
           {visible.map((attempt) => (
             <li key={attempt.id}>
               <div className="sp-document-info">
-                <h3>{files.get(String(attempt.document_id)) ?? (attempt.document_id == null ? 'Quiz' : `Document #${attempt.document_id}`)}</h3>
+                <h3>{files.get(String(attempt.document_id))?.original_filename ?? (attempt.document_id == null ? 'Quiz' : `Document #${attempt.document_id}`)}</h3>
                 {attempt.created_at && Number.isFinite(Date.parse(attempt.created_at)) && <time dateTime={attempt.created_at}>{dateFormat.format(new Date(attempt.created_at))}</time>}
               </div>
               <div className="sp-attempt-score">
                 <strong>{Number.isFinite(Number(attempt.score_percentage)) && attempt.score_percentage != null ? `${scoreFormat.format(attempt.score_percentage)}%` : '—'}</strong>
                 <span>{attempt.correct_answers} of {attempt.total_questions} correct</span>
               </div>
-              {attempt.document_id != null && <button className="sp-button sp-secondary" type="button" onClick={() => onOpenDocument(attempt.document_id)}>Review PDF</button>}
+              {attempt.document_id != null && <button className="sp-button sp-secondary" type="button"
+                disabled={loadingDocuments}
+                onClick={() => onOpenDocument(publicDocumentId(files.get(String(attempt.document_id)) ?? { id: attempt.document_id }))}>Review PDF</button>}
             </li>
           ))}
         </ul>
@@ -142,7 +144,7 @@ function PracticePage({ view, documentId, kind, onOpenDocument }) {
       )}
       {view === 'guided'
         ? <GuidedHistory documents={materials} documentId={documentId} kind={kind} />
-        : <DocumentQuizHistory materials={materials} onOpenDocument={onOpenDocument} />}
+        : <DocumentQuizHistory materials={materials} loadingDocuments={documents.status === 'loading'} onOpenDocument={onOpenDocument} />}
     </div>
   )
 }

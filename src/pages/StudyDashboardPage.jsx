@@ -23,7 +23,7 @@ function ResumeStudy({ action, hasDocuments, onUpload }) {
         </> : <p>{hasDocuments ? 'No sections queued for study.' : 'No guided study sessions yet.'}</p>}
       </div>
       <div className="sp-actions">
-        {action ? <RouteLink to={studyPath(action.document_id, action.section_id, action.part_id)} className="sp-button sp-primary">
+        {action ? <RouteLink to={studyPath(action.document_public_id ?? action.document_id, action.section_id, action.part_id)} className="sp-button sp-primary">
           {action.kind === 'review' ? 'Review section' : action.kind === 'start' ? 'Start study' : 'Resume Study'} <span aria-hidden="true">&rarr;</span>
         </RouteLink> : <>
           {!hasDocuments && <button type="button" className="sp-button sp-primary" onClick={onUpload}>+ Upload PDF</button>}

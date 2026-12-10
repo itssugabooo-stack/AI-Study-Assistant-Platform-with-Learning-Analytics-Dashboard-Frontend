@@ -23,6 +23,21 @@ test('legacy document deep links stay on the requested tool in both modes', () =
   }
 })
 
+test('workspace links prefer a public UUID and preserve legacy IDs and the sign-in destination', async () => {
+  const { publicDocumentId, studyPath } = await import('../src/routes.js')
+  const publicId = 'f2303b34-44e7-4311-8269-c984951746c4'
+  assert.equal(publicDocumentId({ id: 7, public_id: publicId }), publicId)
+  assert.equal(publicDocumentId({ id: 7 }), 7)
+  const path = studyPath(publicId, 3, 29)
+  assert.deepEqual(readRoute(url(path), true), {
+    page: 'document-workspace', workspace: true, documentId: publicId, tool: 'study', sectionId: '3', partId: '29',
+  })
+  assert.equal(readRoute(url(`/library/${publicId}/text`), true).tool, 'summary')
+  assert.equal(readReturnPath(url('/sign-in?' + new URLSearchParams({ next: path }))), path)
+  assert.equal(readRoute(url('/library/7'), true).documentId, '7')
+  assert.equal(readRoute(url('/library/not-a-uuid'), true).page, 'not-found')
+})
+
 test('study targets round-trip, ignoring invalid or orphaned part identifiers', async () => {
   const { studyPath } = await import('../src/routes.js')
   const path = studyPath(7, 3, 29)
