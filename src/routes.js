@@ -13,6 +13,12 @@ const documentTools = ['summary', 'flashcards', 'quiz', 'roadmap']
 const navigationEvent = 'studypilot:navigate'
 
 const readId = (value) => /^[1-9]\d*$/.test(value ?? '') ? value : null
+const readDocumentId = (value) => readId(value) ??
+  (/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(value ?? '') ? value.toLowerCase() : null)
+
+export function publicDocumentId(document) {
+  return document.public_id ?? document.id
+}
 
 export function readRoute(url, guided = guidedStudyEnabled) {
   const pathname = url.pathname.replace(/\/+$/, '') || '/'
@@ -36,15 +42,16 @@ export function readRoute(url, guided = guidedStudyEnabled) {
   const workspacePage = workspacePages.get(pathname)
   if (workspacePage) return { page: workspacePage, workspace: true }
 
-  const documentMatch = pathname.match(/^\/library\/([1-9]\d*)(\/text)?$/)
-  if (documentMatch) {
+  const documentMatch = pathname.match(/^\/library\/([^/]+)(\/text)?$/)
+  const documentId = readDocumentId(documentMatch?.[1])
+  if (documentId) {
     const requested = documentMatch[2] ? 'summary' : url.searchParams.get('tool')
     const study = guided && (requested === null || requested === 'study')
     const sectionId = readId(url.searchParams.get('section'))
     return {
       page: 'document-workspace',
       workspace: true,
-      documentId: documentMatch[1],
+      documentId,
       tool: study ? 'study' : documentTools.includes(requested) ? requested : 'summary',
       ...(study ? { sectionId, partId: sectionId ? readId(url.searchParams.get('part')) : null } : {}),
     }

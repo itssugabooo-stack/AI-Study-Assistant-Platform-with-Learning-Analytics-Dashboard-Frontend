@@ -12,7 +12,7 @@ export default function StudyAttemptList({ attempts }) {
           <div>
             <h3>
               {attempt.section_id && attempt.part_id
-                ? <RouteLink to={studyPath(attempt.document_id, attempt.section_id, attempt.part_id)}>{attempt.section_title}</RouteLink>
+                ? <RouteLink to={studyPath(attempt.document_public_id ?? attempt.document_id, attempt.section_id, attempt.part_id)}>{attempt.section_title}</RouteLink>
                 : attempt.section_title}
             </h3>
             <p>{attempt.document_title} / Part {attempt.part_number}</p>

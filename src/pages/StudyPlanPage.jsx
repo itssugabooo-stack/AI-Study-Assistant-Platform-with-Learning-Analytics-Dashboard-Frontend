@@ -6,6 +6,7 @@ import RoadmapSteps from '../components/RoadmapSteps'
 import Skeleton from '../components/Skeleton'
 import StudyPicker from '../components/StudyPicker'
 import { generationErrorMessage, getPreparationIssue, preparationMessages } from '../documentPreparation'
+import { publicDocumentId } from '../routes'
 import { documentOptions } from '../studyCharts'
 import useResource from '../useResource'
 
@@ -78,7 +79,7 @@ function StudyPlanPage({ onNavigate, onOpenDocument }) {
               <button className="sp-button sp-primary" type="button" onClick={createRoadmap} disabled={!selectedDocument || generationBlocked || loading}>
                 {loading ? 'Generating…' : roadmap ? 'Regenerate study plan' : 'Generate study plan'}
               </button>
-              {selectedDocument && <button className="sp-button sp-secondary" type="button" onClick={() => onOpenDocument(selectedDocument.id, 'roadmap')}>Open workspace</button>}
+              {selectedDocument && <button className="sp-button sp-secondary" type="button" onClick={() => onOpenDocument(publicDocumentId(selectedDocument), 'roadmap')}>Open workspace</button>}
             </div>
           </div>
         )}

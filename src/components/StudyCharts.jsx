@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import RouteLink from './RouteLink'
-import { studyPath } from '../routes'
+import { publicDocumentId, studyPath } from '../routes'
 import { documentOptions, overviewDocuments, reviewProgressChart, sectionProgress, sevenDays } from '../studyCharts'
 
 const dayDate = (value) => new Date(`${value}T00:00:00Z`)
@@ -121,7 +121,7 @@ export function StudyReviewFocus({ targets, documents }) {
               const documentLabel = upload ? `${target.document_title} / ${upload}` : target.document_title
               return (
                 <li key={target.section_id}>
-                  <RouteLink className="sp-study-focus-link" to={studyPath(target.document_id, target.section_id, target.part_id)}>
+                  <RouteLink className="sp-study-focus-link" to={studyPath(target.document_public_id ?? target.document_id, target.section_id, target.part_id)}>
                     <span className="sp-study-focus-rank" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
                     <span className="sp-study-focus-context">
                       <strong title={target.section_title}>{target.section_title}</strong>
@@ -144,7 +144,7 @@ export function StudyReviewFocus({ targets, documents }) {
   )
 }
 
-function SectionProgressRow({ id, title, detailLabel, total, segments }) {
+function SectionProgressRow({ documentId, title, detailLabel, total, segments }) {
   const detail = useChartDetail()
   const active = segments.find(({ state }) => state === detail.active)
   const describe = (count) => chartShare(count, total, 'section')
@@ -153,7 +153,7 @@ function SectionProgressRow({ id, title, detailLabel, total, segments }) {
     <li>
       <div className="sp-study-progress-title">
         <div>
-          <RouteLink to={studyPath(id)} title={title}>{title}</RouteLink>
+          <RouteLink to={studyPath(documentId)} title={title}>{title}</RouteLink>
           {detailLabel && <small>{detailLabel}</small>}
         </div>
         <span>{total} {total === 1 ? 'section' : 'sections'}</span>
@@ -175,12 +175,15 @@ function SectionProgressRow({ id, title, detailLabel, total, segments }) {
 export function StudySectionProgress({ documents, documentId }) {
   const rows = sectionProgress(overviewDocuments(documents, documentId), documentId)
   const labels = new Map(documentOptions(documents).map(({ value, detail }) => [value, detail]))
+  const documentIds = new Map(documents.map((doc) => [doc.id, publicDocumentId(doc)]))
   return (
     <section className="sp-guided-band sp-study-metric" aria-labelledby="section-progress-title">
       <div className="sp-section-heading"><div><h2 id="section-progress-title">Section progress</h2></div></div>
       {rows.length === 0 ? <p className="sp-muted">No prepared outlines yet.</p> : (
         <ul className="sp-study-progress-list">
-          {rows.map((row) => <SectionProgressRow key={row.id} {...row} detailLabel={labels.get(String(row.id))} />)}
+          {rows.map((row) => (
+            <SectionProgressRow key={row.id} {...row} documentId={documentIds.get(row.id)} detailLabel={labels.get(String(row.id))} />
+          ))}
         </ul>
       )}
     </section>

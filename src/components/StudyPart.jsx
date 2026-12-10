@@ -220,7 +220,7 @@ export default function StudyPart({ partId, documentId, onProgress }) {
           {mutation.pending && <Skeleton label="Generating quiz..." />}
         </section>
       )}
-      {quiz && <StudyQuiz key={quiz.id} quiz={quiz} documentId={documentId} pending={mutation.pending} onSubmit={submitQuiz} focusQuiz={quiz.id === generatedQuizId} />}
+      {quiz && <StudyQuiz key={quiz.id} quiz={quiz} documentId={part.document_id} pending={mutation.pending} onSubmit={submitQuiz} focusQuiz={quiz.id === generatedQuizId} />}
       {feedback && <StudyFeedback feedback={feedback} documentId={documentId} pending={mutation.pending} onRetry={() => generateQuiz(true)} focusResult={feedback.quiz_id === submittedId} />}
       {mutation.error && <p className="sp-error sp-guided-action-error" role="alert">{mutation.error.message}</p>}
     </article>
