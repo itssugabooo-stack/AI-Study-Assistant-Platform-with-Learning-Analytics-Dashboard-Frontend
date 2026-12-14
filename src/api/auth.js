@@ -1,4 +1,4 @@
-import { apiGet, apiPost, getToken, removeToken, setToken } from './client'
+import { apiGet, apiPatch, apiPost, getToken, removeToken, setToken } from './client'
 
 export async function loginUser(email, password, { signal } = {}) {
   const data = await apiPost('/auth/login', { email, password }, { auth: false, signal })
@@ -40,6 +40,10 @@ export function finishPasswordReset(token, newPassword, { signal } = {}) {
 
 export function getCurrentUser(options) {
   return apiGet('/users/me', options)
+}
+
+export function updateProfileName(fullName, options) {
+  return apiPatch('/users/me', { full_name: fullName }, options)
 }
 
 export async function changePassword(currentPassword, newPassword, { signal } = {}) {

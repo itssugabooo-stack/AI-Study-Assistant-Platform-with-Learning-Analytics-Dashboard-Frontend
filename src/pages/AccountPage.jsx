@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { deleteAccount, getCurrentUser, getGoogleAuthConfig } from '../api/auth'
+import { deleteAccount, getCurrentUser, getGoogleAuthConfig, updateProfileName } from '../api/auth'
 import ChangePasswordForm from '../components/ChangePasswordForm'
 import DeleteDialog from '../components/DeleteDialog'
 import PasswordField from '../components/PasswordField'
@@ -8,6 +8,101 @@ import RouteLink from '../components/RouteLink'
 import { googleErrorMessage, startGoogleFlow } from '../security/googleFlow'
 import useResource from '../useResource'
 import useStudyMutation from '../useStudyMutation'
+
+function EditProfileName({ name, onSave, onCancel }) {
+  const [draft, setDraft] = useState(name)
+  const mutation = useStudyMutation()
+  const input = useRef(null)
+  const trimmed = draft.trim()
+  const tooLong = Array.from(trimmed).length > 150
+  const canSave = Boolean(trimmed && trimmed !== name && !tooLong && !mutation.pending)
+
+  useEffect(() => {
+    input.current?.focus()
+    input.current?.select()
+  }, [])
+
+  async function save(event) {
+    event.preventDefault()
+    if (!canSave) return
+    const updated = await mutation.run(({ signal }) => updateProfileName(trimmed, {
+      signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
+    }))
+    if (updated) onSave(updated.full_name)
+  }
+
+  return (
+    <form className="sp-profile-editor" onSubmit={save} onKeyDown={(event) => {
+      if (event.key === 'Escape' && !mutation.pending) {
+        event.preventDefault()
+        onCancel()
+      }
+    }}>
+      <label className="sp-field">
+        Display name
+        <input ref={input} name="name" autoComplete="name" value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          aria-invalid={tooLong || undefined} aria-describedby={tooLong ? 'profile-name-limit' : undefined}
+          readOnly={mutation.pending} required />
+      </label>
+      {tooLong && <p className="sp-error" id="profile-name-limit">Use 150 characters or fewer.</p>}
+      {mutation.error && <p className="sp-error" role="alert">
+        {mutation.error.status === 422 ? 'Enter a valid name.' : 'Could not save your name. Please try again.'}
+      </p>}
+      <div className="sp-actions">
+        <button className="sp-button sp-secondary" type="button" disabled={mutation.pending} onClick={onCancel}>Cancel</button>
+        <button className="sp-button sp-primary" type="submit" disabled={!canSave}>
+          {mutation.pending ? 'Saving...' : 'Save name'}
+        </button>
+      </div>
+    </form>
+  )
+}
+
+function ProfileDetails({ profile }) {
+  const [name, setName] = useState(profile.full_name)
+  const [editing, setEditing] = useState(false)
+  const [notice, setNotice] = useState('')
+  const editButton = useRef(null)
+  const restoreFocus = useRef(false)
+  useEffect(() => {
+    if (!editing && restoreFocus.current) {
+      restoreFocus.current = false
+      editButton.current?.focus()
+    }
+  }, [editing])
+
+  function closeEditor(message = '') {
+    restoreFocus.current = true
+    setNotice(message)
+    setEditing(false)
+  }
+
+  return (
+    <div className="sp-profile">
+      {editing ? (
+        <EditProfileName name={name} onCancel={() => closeEditor()} onSave={(savedName) => {
+          setName(savedName)
+          closeEditor('Name updated.')
+        }} />
+      ) : (
+        <div className="sp-profile-row">
+          <dl className="sp-profile-details">
+            <div><dt>Display name</dt><dd>{name}</dd></div>
+          </dl>
+          <button className="sp-button sp-secondary" type="button" ref={editButton} onClick={() => {
+            setNotice('')
+            setEditing(true)
+          }}>Edit name</button>
+        </div>
+      )}
+      <p className="sp-profile-notice" role="status">{notice}</p>
+      <dl className="sp-profile-details">
+        <div><dt>Email address</dt><dd>{profile.email}</dd></div>
+      </dl>
+    </div>
+  )
+}
 
 function ConnectGoogleForm({ onCancel }) {
   const [password, setPassword] = useState('')
@@ -68,12 +163,7 @@ export default function AccountPage({ onDeleted, googleNotice }) {
       <section className="sp-guided-band" aria-labelledby="account-profile">
         <h2 id="account-profile">Profile</h2>
         <ResourceState resource={profile} loading="Loading profile..." failure="We could not load your profile." />
-        {profile.data && (
-          <dl className="sp-profile-details">
-            <div><dt>Name</dt><dd>{profile.data.full_name}</dd></div>
-            <div><dt>Email address</dt><dd>{profile.data.email}</dd></div>
-          </dl>
-        )}
+        {profile.data && <ProfileDetails key={profile.data.id} profile={profile.data} />}
       </section>
       {profile.status === 'success' && (connected || (googleEnabled && hasPassword)) && (
         <section className="sp-guided-band sp-connected-account" aria-labelledby="account-google-heading">

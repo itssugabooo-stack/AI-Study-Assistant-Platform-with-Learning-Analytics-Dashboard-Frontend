@@ -113,9 +113,14 @@ p { line-height: 1.6; overflow-wrap: anywhere; }
 .sp-delete-notice { color: var(--accent); margin-block: 8px 12px; }
 .sp-row-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
 .sp-account-actions .sp-plain[aria-current="page"] { color: var(--accent); background: var(--wash); }
-.sp-profile-details { display: grid; gap: 12px; margin-top: 14px; }
+.sp-profile { display: grid; gap: 12px; max-inline-size: 30rem; margin-block-start: 14px; }
+.sp-profile-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.sp-profile-editor { display: grid; gap: 10px; }
+.sp-profile-editor .sp-actions { justify-content: flex-end; }
 .sp-profile-details dt { color: var(--muted); font-size: .86rem; }
-.sp-profile-details dd { overflow-wrap: anywhere; }
+.sp-profile-details dd { margin-block-start: 2px; overflow-wrap: anywhere; }
+.sp-profile-notice { color: var(--accent); font-size: .9rem; }
+.sp-profile-notice:empty { position: absolute; }
 .sp-account-page #account-profile + :is(.sp-resource-error, .sp-loading) { margin-block-start: 14px; }
 .sp-account-page .sp-danger-outline { margin-top: 14px; }
 .sp-button.sp-theme-toggle {
