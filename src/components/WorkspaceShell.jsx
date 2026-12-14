@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Logo from './Logo'
 import RouteLink from './RouteLink'
-import ThemeToggle from './ThemeToggle'
+import WorkspaceUtilities from './WorkspaceUtilities'
 import { workspacePaths } from '../routes'
 
 const navigation = [
@@ -60,12 +60,8 @@ function WorkspaceShell({ currentPage, routeKey, onLogout, theme, onToggleTheme,
   }
 
   const accountActions = (
-    <div className="sp-account-actions">
-      <ThemeToggle theme={theme} onToggleTheme={onToggleTheme} />
-      <RouteLink className="sp-button sp-plain" to={workspacePaths.account} onNavigate={() => handleNavigate('account')}
-        aria-current={currentPage === 'account' ? 'page' : undefined}>Account</RouteLink>
-      <button className="sp-button sp-plain" type="button" onClick={onLogout}>Sign out</button>
-    </div>
+    <WorkspaceUtilities accountActive={currentPage === 'account'} onOpenAccount={() => handleNavigate('account')}
+      theme={theme} onToggleTheme={onToggleTheme} onLogout={onLogout} />
   )
 
   return (

@@ -1,4 +1,4 @@
-import { apiGet, apiPost, getToken, removeToken, setToken } from './client'
+import { apiGet, apiPatch, apiPost, getToken, removeToken, setToken } from './client'
 
 export async function loginUser(email, password, { signal } = {}) {
   const data = await apiPost('/auth/login', { email, password }, { auth: false, signal })
@@ -12,16 +12,38 @@ export async function loginUser(email, password, { signal } = {}) {
   return data
 }
 
-export function registerUser(email, fullName, password, { signal } = {}) {
+export function registerUser(verificationToken, fullName, password, { signal } = {}) {
   return apiPost('/users/register', {
-    email,
+    verification_token: verificationToken,
     full_name: fullName,
     password,
   }, { auth: false, signal })
 }
 
+export function getPasswordEmailConfig({ signal } = {}) {
+  return apiGet('/auth/password-email/config', { auth: false, signal })
+}
+
+export function requestRegistration(email, { signal, resendKey } = {}) {
+  return apiPost('/auth/register/start', { email, resend_key: resendKey }, { auth: false, signal })
+}
+
+export function requestPasswordReset(email, { signal, resendKey } = {}) {
+  return apiPost('/auth/password/reset/start', { email, resend_key: resendKey }, { auth: false, signal })
+}
+
+export function finishPasswordReset(token, newPassword, { signal } = {}) {
+  return apiPost('/auth/password/reset/finish', {
+    token, new_password: newPassword,
+  }, { auth: false, signal })
+}
+
 export function getCurrentUser(options) {
   return apiGet('/users/me', options)
+}
+
+export function updateProfileName(fullName, options) {
+  return apiPatch('/users/me', { full_name: fullName }, options)
 }
 
 export async function changePassword(currentPassword, newPassword, { signal } = {}) {

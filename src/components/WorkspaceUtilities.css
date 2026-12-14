@@ -1,0 +1,67 @@
+.sp-workspace-utilities {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(2, 44px);
+  align-items: center;
+  gap: 4px;
+  border-top: 1px solid var(--line);
+  padding-block-start: 12px;
+}
+
+.sp-sidebar .sp-workspace-utilities { margin-block-start: auto; }
+
+.sp-workspace-utilities .sp-button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--muted);
+  font-size: .875rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.sp-workspace-utilities .sp-button:hover:not(:disabled) {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.sp-workspace-utilities .sp-workspace-account {
+  justify-content: flex-start;
+  gap: 8px;
+  padding-inline: 10px;
+}
+
+.sp-workspace-utilities .sp-workspace-account[aria-current="page"] {
+  background: var(--wash);
+  border-color: var(--line);
+  color: var(--accent);
+}
+
+.sp-workspace-utilities svg { flex: none; }
+.sp-workspace-utilities .sp-theme-symbol { flex: 0 0 20px; color: currentColor; transform: scale(.85); }
+.sp-workspace-utilities .sp-theme-toggle-label,
+.sp-workspace-utilities .sp-workspace-sign-out-label { display: none; }
+
+@media (max-width: 830px) {
+  .sp-mobile-menu .sp-workspace-utilities {
+    grid-template-columns: minmax(0, 1fr);
+    margin-block-start: 12px;
+    padding-block-start: 8px;
+  }
+
+  .sp-workspace-utilities .sp-button.sp-theme-toggle,
+  .sp-workspace-utilities .sp-workspace-account,
+  .sp-workspace-utilities .sp-workspace-sign-out {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 10px;
+    padding-inline: 12px;
+    text-align: start;
+  }
+
+  .sp-workspace-utilities .sp-theme-symbol { margin-inline: -2px; }
+  .sp-workspace-utilities .sp-theme-toggle-label,
+  .sp-workspace-utilities .sp-workspace-sign-out-label { display: inline; }
+}

@@ -157,7 +157,9 @@ export default function GuidedStudyPage({ documentId, sectionId, partId, onUploa
           <h1>{document.data?.original_filename ?? 'Document workspace'}</h1>
           {!!outline?.page_count && <p>{outline.page_count} {outline.page_count === 1 ? 'page' : 'pages'}</p>}
         </div>
-        {document.data && <button className="sp-button sp-secondary" type="button" title="Opens in a new tab" disabled={pdf.loading} onClick={() => pdf.open()}>Open PDF <span aria-hidden="true">&#8599;</span></button>}
+        {document.data && <div className="sp-actions sp-document-utilities">
+          <button className="sp-button sp-secondary" type="button" title="Opens in a new tab" disabled={pdf.loading} onClick={() => pdf.open()}>Open PDF <span aria-hidden="true">&#8599;</span></button>
+        </div>}
       </header>
       <StudyPdfStatus status={pdf.status} />
       {document.status === 'error' && <ResourceState resource={document} failure="Could not load the document details." />}

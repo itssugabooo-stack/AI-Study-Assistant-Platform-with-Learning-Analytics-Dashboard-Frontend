@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import GoogleCompletePage from './pages/GoogleCompletePage'
+import EmailAccountPage from './pages/EmailAccountPage'
 import DashboardPage from './pages/DashboardPage'
 import DocumentsPage from './pages/DocumentsPage'
 import DocumentWorkspacePage from './pages/DocumentWorkspacePage'
@@ -9,6 +10,7 @@ import GuidedStudyPage from './pages/GuidedStudyPage'
 import StudyDashboardPage from './pages/StudyDashboardPage'
 import PracticePage from './pages/PracticePage'
 import StudyPlanPage from './pages/StudyPlanPage'
+import AdminPage from './pages/AdminPage'
 import AccountPage from './pages/AccountPage'
 import ErrorPage from './pages/ErrorPage'
 import PageBoundary from './components/PageBoundary'
@@ -115,6 +117,10 @@ function App() {
     return <GoogleCompletePage {...themeControls} />
   }
 
+  if (['email-verify', 'password-forgot', 'password-reset'].includes(currentPage)) {
+    return <EmailAccountPage key={currentPage} {...themeControls} onBack={openHome} page={currentPage} />
+  }
+
   if (currentPage === 'home' || currentPage === 'login') {
     const returnPath = readReturnPath(url)
     const destination = returnPath ?? workspacePaths.dashboard
@@ -171,6 +177,9 @@ function App() {
       break
     case 'study-plan':
       content = <StudyPlanPage onNavigate={navigate} onOpenDocument={openDocument} />
+      break
+    case 'admin':
+      content = <AdminPage />
       break
     case 'account':
       content = <AccountPage onDeleted={handleLogout} googleNotice={window.history.state?.googleNotice} />

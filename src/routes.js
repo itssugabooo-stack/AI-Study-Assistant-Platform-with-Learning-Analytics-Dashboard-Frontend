@@ -5,6 +5,7 @@ export const workspacePaths = {
   library: '/library',
   practice: '/practice',
   'study-plan': '/study-plan',
+  admin: '/admin',
   account: '/account',
 }
 
@@ -22,7 +23,9 @@ export function readRoute(url, guided = guidedStudyEnabled) {
     return { page: 'login', mode: pathname === '/sign-up' ? 'signup' : 'login' }
   }
   if (pathname === '/auth/google/complete') return { page: 'google-complete' }
-
+  if (pathname === '/verify-email') return { page: 'email-verify' }
+  if (pathname === '/forgot-password') return { page: 'password-forgot' }
+  if (pathname === '/reset-password') return { page: 'password-reset' }
   if (pathname === workspacePaths.practice) {
     const practiceView = !guided || url.searchParams.get('view') === 'document-quizzes' ? 'document-quizzes' : 'guided'
     const kind = url.searchParams.get('kind')
