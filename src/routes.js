@@ -5,6 +5,9 @@ export const workspacePaths = {
   library: '/library',
   practice: '/practice',
   'study-plan': '/study-plan',
+  'ai-tutor': '/ai-tutor',
+  'activity-report': '/activity-report',
+  admin: '/admin',
   account: '/account',
 }
 
@@ -22,6 +25,12 @@ export function readRoute(url, guided = guidedStudyEnabled) {
     return { page: 'login', mode: pathname === '/sign-up' ? 'signup' : 'login' }
   }
   if (pathname === '/auth/google/complete') return { page: 'google-complete' }
+  if (pathname === '/verify-email') return { page: 'email-verify' }
+  if (pathname === '/forgot-password') return { page: 'password-forgot' }
+  if (pathname === '/reset-password') return { page: 'password-reset' }
+  if (pathname === workspacePaths['ai-tutor']) {
+    return { page: 'ai-tutor', workspace: true, documentId: readId(url.searchParams.get('document')) }
+  }
 
   if (pathname === workspacePaths.practice) {
     const practiceView = !guided || url.searchParams.get('view') === 'document-quizzes' ? 'document-quizzes' : 'guided'
@@ -65,6 +74,11 @@ export function studyPath(documentId, sectionId, partId) {
     if (partId != null) query.set('part', partId)
   }
   return `${documentPath(documentId)}?${query}`
+}
+
+export function tutorPath(documentId) {
+  if (documentId == null) return workspacePaths['ai-tutor']
+  return workspacePaths['ai-tutor'] + '?' + new URLSearchParams({ document: documentId })
 }
 
 export function practicePath({ view, documentId, kind } = {}) {

@@ -4,6 +4,7 @@ import ChangePasswordForm from '../components/ChangePasswordForm'
 import DeleteDialog from '../components/DeleteDialog'
 import PasswordField from '../components/PasswordField'
 import ResourceState from '../components/ResourceState'
+import RouteLink from '../components/RouteLink'
 import { googleErrorMessage, startGoogleFlow } from '../security/googleFlow'
 import useResource from '../useResource'
 import useStudyMutation from '../useStudyMutation'
@@ -45,7 +46,10 @@ export default function AccountPage({ onDeleted, googleNotice }) {
 
   return (
     <div className="sp-page sp-account-page">
-      <header className="sp-page-heading"><h1>Account</h1></header>
+      <header className="sp-page-heading">
+        <h1>Account</h1>
+        {profile.data?.role === 'admin' && <RouteLink className="sp-button sp-secondary" to="/admin">Administration</RouteLink>}
+      </header>
       <section className="sp-guided-band" aria-labelledby="account-profile">
         <h2 id="account-profile">Profile</h2>
         <ResourceState resource={profile} loading="Loading profile..." failure="We could not load your profile." />

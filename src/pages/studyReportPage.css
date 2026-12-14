@@ -1,0 +1,70 @@
+.sp-activity-report .sp-page-heading .sp-text-button { display: inline-block; margin-bottom: 6px; }
+.sp-activity-report .sp-report-filters {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, .8fr);
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.sp-activity-report .sp-report-filters > * { min-width: 0; }
+.sp-activity-report .sp-report-period { margin: 0; padding: 0; border: 0; }
+.sp-activity-report .sp-report-period legend { margin-bottom: .35rem; padding: 0; font-size: .85rem; font-weight: 650; }
+.sp-activity-report .sp-report-period > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  min-height: 43px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.sp-activity-report .sp-report-period label { display: grid; position: relative; cursor: pointer; }
+.sp-activity-report .sp-report-period label + label { border-inline-start: 1px solid var(--line); }
+.sp-activity-report .sp-report-period input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.sp-activity-report .sp-report-period span { display: grid; place-items: center; padding: 5px 10px; font-size: .86rem; white-space: nowrap; }
+.sp-activity-report .sp-report-period input:checked + span { color: var(--accent); background: var(--wash); font-weight: 690; }
+.sp-activity-report .sp-report-period label:first-child span { border-radius: 7px 0 0 7px; }
+.sp-activity-report .sp-report-period label:last-child span { border-radius: 0 7px 7px 0; }
+.sp-activity-report .sp-report-period input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: -3px; }
+
+.sp-activity-report .sp-report-band { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
+.sp-activity-report .sp-report-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+}
+
+.sp-activity-report .sp-report-metrics > div { min-width: 0; }
+.sp-activity-report .sp-report-metrics dt { color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; }
+.sp-activity-report .sp-report-metrics dd {
+  margin: 2px 0 0;
+  font-size: 1.55rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.sp-activity-report .sp-report-table-scroll { min-width: 0; max-width: 100%; overflow-x: auto; }
+.sp-activity-report .sp-report-table-scroll:focus-visible { outline-offset: -2px; }
+.sp-activity-report .sp-report-table { width: 100%; min-width: 550px; border-collapse: collapse; font-size: .85rem; }
+.sp-activity-report .sp-report-table :is(th, td) {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.sp-activity-report .sp-report-table thead { color: var(--muted); background: var(--wash); }
+.sp-activity-report .sp-report-table tr > th:first-child { text-align: start; white-space: nowrap; }
+
+@media (max-width: 720px) {
+  .sp-activity-report .sp-report-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sp-activity-report .sp-report-period { grid-column: 1 / -1; justify-self: start; }
+}
+
+@media (max-width: 520px) {
+  .sp-activity-report .sp-report-filters { grid-template-columns: minmax(0, 1fr); }
+  .sp-activity-report .sp-report-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

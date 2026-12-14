@@ -116,6 +116,7 @@ p { line-height: 1.6; overflow-wrap: anywhere; }
 .sp-profile-details { display: grid; gap: 12px; margin-top: 14px; }
 .sp-profile-details dt { color: var(--muted); font-size: .86rem; }
 .sp-profile-details dd { overflow-wrap: anywhere; }
+.sp-account-page #account-profile + :is(.sp-resource-error, .sp-loading) { margin-block-start: 14px; }
 .sp-account-page .sp-danger-outline { margin-top: 14px; }
 .sp-button.sp-theme-toggle {
   flex: 0 0 auto;
@@ -275,7 +276,11 @@ p { line-height: 1.6; overflow-wrap: anywhere; }
 }
 .sp-password-feedback svg { flex: 0 0 14px; margin-top: 2px; }
 .sp-password-feedback[data-tone="success"] { color: var(--accent); }
-.sp-password-feedback[data-tone="error"], .sp-password-hint { color: var(--error); }
+.sp-password-feedback[data-tone="error"] {
+  padding: 8px 10px; border-inline-start: 2px solid var(--error); border-radius: 6px;
+  background: var(--error-wash); color: var(--error); font-size: .9rem; font-weight: 620;
+}
+.sp-password-hint { color: var(--error); }
 .sp-password-hint, .sp-password-change-status { font-size: .89rem; }
 .sp-password-change-form { display: grid; gap: 13px; margin-top: 14px; max-width: 405px; }
 .sp-password-change-actions > .sp-button { min-width: 156px; }
@@ -476,12 +481,13 @@ p { line-height: 1.6; overflow-wrap: anywhere; }
 .sp-home-cta { padding-block: clamp(35px, 6vw, 78px); background: var(--wash); }
 .sp-home-cta-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 18px; }
 .sp-home-footer { border-top: 1px solid var(--line); border-bottom: 0; }
+html:has(.sp-auth) { scrollbar-gutter: stable; }
 .sp-auth { min-height: 100svh; }
 .sp-auth-layout {
   max-width: 1175px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1fr);
   gap: clamp(24px, 7vw, 106px); padding: clamp(32px, 7vw, 90px) clamp(20px, 5vw, 62px); align-items: stretch;
 }
-.sp-auth-form { max-width: 405px; align-self: center; padding: 15px 0; }
+.sp-auth-form { width: 100%; max-width: 405px; align-self: start; padding: 16px 0; min-width: 0; }
 .sp-auth-form > p { margin-top: 8px; }
 .sp-auth-form .sp-auth-session-notice {
   margin-top: 16px; padding: 10px 12px; border-radius: 8px; background: var(--wash); color: var(--ink);
@@ -507,7 +513,12 @@ p { line-height: 1.6; overflow-wrap: anywhere; }
 .sp-connected-account > :is(p, button, form) { margin-top: 14px; }
 .sp-google-link-form { display: grid; gap: 14px; max-width: 440px; }
 .sp-account-page .sp-text-button { margin-inline-start: 8px; }
-.sp-auth-image { min-height: 430px; border-radius: 20px; background: #163d37 url("/images/study-desk.jpg") center 57% / cover; }
+.sp-auth-image {
+  align-self: start; width: 100%; aspect-ratio: 2 / 3; min-height: 430px;
+  border-radius: 20px; background: #163d37 url("/images/study-desk.jpg") center 57% / cover;
+}
+.sp-auth-recovery { text-align: end; font-size: .9rem; }
+.sp-document-utilities { flex-wrap: wrap; }
 
 .sp-auth-submit { width: 100%; }
 .sp-form-message { font-size: .89rem; color: var(--muted); }

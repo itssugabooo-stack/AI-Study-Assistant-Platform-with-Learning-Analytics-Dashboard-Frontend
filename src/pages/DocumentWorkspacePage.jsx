@@ -14,6 +14,7 @@ import RoadmapSteps from "../components/RoadmapSteps";
 import Skeleton from "../components/Skeleton";
 import StudyPicker from "../components/StudyPicker";
 import RouteLink from "../components/RouteLink";
+import ReportIssue from "../components/ReportIssue";
 import {
   generationErrorMessage,
   getPreparationIssue,
@@ -21,7 +22,7 @@ import {
 } from "../documentPreparation";
 import { guidedStudyEnabled } from "../guidedStudyFlag";
 import { openPdf } from "../openPdf";
-import { documentPath, workspacePaths } from "../routes";
+import { documentPath, tutorPath, workspacePaths } from "../routes";
 import useResource from "../useResource";
 import ErrorPage from "./ErrorPage";
 
@@ -336,6 +337,8 @@ function DocumentWorkspacePage({
               >
                 Open PDF
               </button>
+              <RouteLink className="sp-button sp-secondary" to={tutorPath(documentId)}>Ask Tutor</RouteLink>
+              <ReportIssue documentId={documentId} />
               {pdfStatus === "loading" && <p role="status">Opening PDF...</p>}
             </div>
             {pdfStatus === "missing" && (

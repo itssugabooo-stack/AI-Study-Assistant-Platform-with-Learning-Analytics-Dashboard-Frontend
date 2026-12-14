@@ -3,11 +3,12 @@ import { getDocument } from '../api/documents'
 import { getStudyOutline, prepareStudyOutline, prepareStudySection } from '../api/study'
 import ResourceState from '../components/ResourceState'
 import RouteLink from '../components/RouteLink'
+import ReportIssue from '../components/ReportIssue'
 import StudyOutlineEditor from '../components/StudyOutlineEditor'
 import StudyPart from '../components/StudyPart'
 import { StudyPdfStatus } from '../components/StudyPdfLinks'
 import { pageRange, sectionStates } from '../guidedStudyData'
-import { documentPath, studyPath, workspacePaths } from '../routes'
+import { documentPath, studyPath, tutorPath, workspacePaths } from '../routes'
 import useResource from '../useResource'
 import useStudyPdf from '../useStudyPdf'
 
@@ -157,13 +158,17 @@ export default function GuidedStudyPage({ documentId, sectionId, partId, onUploa
           <h1>{document.data?.original_filename ?? 'Document workspace'}</h1>
           {!!outline?.page_count && <p>{outline.page_count} {outline.page_count === 1 ? 'page' : 'pages'}</p>}
         </div>
-        {document.data && <button className="sp-button sp-secondary" type="button" title="Opens in a new tab" disabled={pdf.loading} onClick={() => pdf.open()}>Open PDF <span aria-hidden="true">&#8599;</span></button>}
+        {document.data && <div className="sp-actions sp-document-utilities">
+          <RouteLink className="sp-button sp-primary" to={tutorPath(documentId)}>Ask Tutor</RouteLink>
+          <button className="sp-button sp-secondary" type="button" title="Opens in a new tab" disabled={pdf.loading} onClick={() => pdf.open()}>Open PDF <span aria-hidden="true">&#8599;</span></button>
+        </div>}
       </header>
       <StudyPdfStatus status={pdf.status} />
       {document.status === 'error' && <ResourceState resource={document} failure="Could not load the document details." />}
       <nav className="sp-guided-reference" aria-label="Quick reference">
         <span>Quick reference</span>
         {quickReference.map(([tool, label]) => <RouteLink key={tool} to={documentPath(documentId, tool)}>{label}</RouteLink>)}
+        {document.data && <ReportIssue documentId={documentId} />}
       </nav>
       <ResourceState resource={resource} loading="Loading study outline..." failure={resource.error?.message || 'Could not load the study outline.'} />
       {outline && outline.status !== 'ready' && <OutlineUnavailable outline={outline} onUpload={onUpload} onRetry={reloadOutline} />}

@@ -1,180 +1,138 @@
-import { useEffect, useState } from 'react'
-import Logo from '../components/Logo'
+import { useCallback, useId, useState } from 'react'
 import { getDocuments } from '../api/documents'
+import { askTutorQuestion, clearTutorHistory, getTutorHistory } from '../api/tutor'
+import DeleteDialog from '../components/DeleteDialog'
+import ResourceState from '../components/ResourceState'
+import StudyPicker from '../components/StudyPicker'
+import { navigateTo, tutorPath } from '../routes'
+import { documentOptions } from '../studyCharts'
+import useResource from '../useResource'
+import useStudyMutation from '../useStudyMutation'
+import TutorTranscript from './TutorTranscript'
+import './AITutorPage.css'
 
-const tutorNavItems = [
-  { label: 'Overview', page: 'dashboard' },
-  { label: 'My Library', page: 'library' },
-  { label: 'Practice', page: 'practice' },
-  { label: 'AI Tutor', page: 'ai-tutor' },
-  { label: 'Study Plan', page: 'study-plan' },
-]
+const emptyTurns = []
+const MAX_TUTOR_QUESTION_LENGTH = 1000
 
-const tutorTools = [
-  {
-    id: 'summary',
-    title: 'Summary',
-    description: 'Open a focused page to generate a shorter explanation from a PDF.',
-  },
-  {
-    id: 'flashcards',
-    title: 'Flashcards',
-    description: 'Open active recall cards with questions and answers.',
-  },
-  {
-    id: 'quiz',
-    title: 'Quiz',
-    description: 'Open generated quiz questions to test your understanding.',
-  },
-  {
-    id: 'roadmap',
-    title: 'Roadmap',
-    description: 'Open step-by-step study guidance for a document.',
-  },
-]
+function askError(error) {
+  if (error.name === 'TimeoutError') return 'The answer took too long. Check the conversation before sending again.'
+  if (error.status === 429) return 'Question limit reached. Try again later.'
+  if (error.status === 404) return 'This PDF is no longer available.'
+  return error.message
+}
 
-function AITutorPage({ onNavigate, onOpenDocument, onToggleTheme, theme }) {
-  const [documents, setDocuments] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [selectedTool, setSelectedTool] = useState('summary')
+function TutorConversation({ documentId }) {
+  const load = useCallback((options) => getTutorHistory(documentId, options), [documentId])
+  const resource = useResource(load)
+  const questionId = useId()
+  const mutation = useStudyMutation()
+  const [draft, setDraft] = useState('')
+  const [updatedTurns, setUpdatedTurns] = useState(null)
+  const [confirmClear, setConfirmClear] = useState(false)
+  const [notice, setNotice] = useState('')
+  const ready = resource.status === 'success'
+  const turns = updatedTurns ?? resource.data?.turns ?? emptyTurns
+  const question = draft.trim()
 
-  useEffect(() => {
-    async function loadDocuments() {
+  async function submit(event) {
+    event.preventDefault()
+    if (!question || !ready || mutation.pending || confirmClear) return
+    setNotice('')
+    const turn = await mutation.run(async ({ signal }) => {
+      const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(65_000)])
       try {
-        const data = await getDocuments()
-        setDocuments(Array.isArray(data) ? data : data.documents ?? [])
-      } catch (requestError) {
-        setError(requestError.message)
-      } finally {
-        setLoading(false)
+        return await askTutorQuestion(documentId, question, { signal: requestSignal })
+      } catch (error) {
+        if (!signal.aborted && (error.code === 'tutor_history_changed' || error.name === 'TimeoutError')) {
+          setUpdatedTurns(null)
+          resource.retry()
+        }
+        throw error
       }
+    })
+    if (turn) {
+      setUpdatedTurns([...turns, turn])
+      setDraft('')
     }
-
-    loadDocuments()
-  }, [])
-
-  const selectedToolInfo = tutorTools.find((tool) => tool.id === selectedTool)
-  const visibleDocuments = documents.slice(0, 3)
+  }
 
   return (
-    <div className="ai-tutor-screen">
-      <header className="dashboard-appbar">
-        <button className="dashboard-brand" type="button" onClick={() => onNavigate('dashboard')}>
-          <Logo />
-        </button>
-
-        <nav className="dashboard-nav" aria-label="AI tutor navigation">
-          {tutorNavItems.map((item) => (
-            <button
-              className={item.page === 'ai-tutor' ? 'active' : ''}
-              key={item.page}
-              type="button"
-              onClick={() => onNavigate(item.page)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </nav>
-
-        <div className="dashboard-user-menu">
-          <button
-            aria-label={`Switch to ${theme === 'day' ? 'night' : 'day'} mode`}
-            className="theme-toggle-button"
-            type="button"
-            onClick={onToggleTheme}
-          >
-            <span className="theme-toggle-track">
-              <span className="theme-toggle-thumb">{theme === 'day' ? '☀' : '☾'}</span>
-            </span>
-          </button>
-          <button type="button" onClick={() => onNavigate('library')}>
-            Add PDF
-          </button>
-        </div>
+    <section className="sp-tutor-conversation" aria-label="PDF conversation">
+      <header className="sp-tutor-bar">
+        <h2>Conversation</h2>
+        <button className="sp-text-button" type="button" disabled={!ready || !turns.length || mutation.pending}
+          onClick={() => setConfirmClear(true)}>Clear conversation</button>
       </header>
-
-      <main className="ai-tutor-page">
-        <section className="ai-tutor-hero">
-          <div>
-            <p className="dashboard-kicker">AI Tutor</p>
-            <h1>Choose a study tool.</h1>
-            <p>
-              Pick Summary, Flashcards, Quiz, or Roadmap. Then choose a PDF and StudyPilot will open the right workspace page.
-            </p>
+      <ResourceState resource={resource} loading="Loading conversation..."
+        failure={resource.error?.status === 404 ? 'This PDF is not available to your account.' : 'Could not load this conversation.'} />
+      {ready && (
+        <TutorTranscript documentId={documentId} turns={turns} pending={mutation.pending} />
+      )}
+      {notice && <p className="sp-muted" role="status">{notice}</p>}
+      {!notice && mutation.error && <p className="sp-error" role="alert">{askError(mutation.error)}</p>}
+      {ready && (
+        <form className="sp-tutor-composer" onSubmit={submit}>
+          <label htmlFor={questionId}>Question</label>
+          <textarea id={questionId} rows={3} value={draft} placeholder="Ask about this PDF"
+            maxLength={MAX_TUTOR_QUESTION_LENGTH} readOnly={mutation.pending} required
+            onChange={(event) => setDraft(event.target.value)} />
+          <div className="sp-tutor-composer-actions">
+            <span className="sp-muted">{draft.length}/{MAX_TUTOR_QUESTION_LENGTH}</span>
+            <button className="sp-button sp-primary" type="submit" disabled={mutation.pending || !question}>
+              {mutation.pending ? 'Sending...' : 'Send'}
+            </button>
           </div>
-
-          <article>
-            <span>Selected tool</span>
-            <strong>{selectedToolInfo?.title}</strong>
-            <p>{documents.length} PDFs available</p>
-          </article>
-        </section>
-
-        <section className="ai-tutor-tools-grid" aria-label="AI tutor tools">
-          {tutorTools.map((tool) => (
-            <button
-              className={selectedTool === tool.id ? 'ai-tutor-tool-card active' : 'ai-tutor-tool-card'}
-              key={tool.id}
-              type="button"
-              onClick={() => setSelectedTool(tool.id)}
-            >
-              <span>{tool.title}</span>
-              <p>{tool.description}</p>
-            </button>
-          ))}
-        </section>
-
-        <section className="ai-tutor-document-panel">
-          <header>
-            <div>
-              <p className="dashboard-kicker">Open tool page</p>
-              <h2>Choose a PDF for {selectedToolInfo?.title}</h2>
-            </div>
-            <button type="button" onClick={() => onNavigate('library')}>
-              Upload new PDF
-            </button>
-          </header>
-
-          {loading && <p className="ai-tutor-message">Loading documents...</p>}
-          {error && <p className="ai-tutor-message ai-tutor-error">{error}</p>}
-
-          {!loading && !error && documents.length === 0 && (
-            <div className="ai-tutor-empty">
-              <h3>No documents yet</h3>
-              <p>Upload a PDF first, then come back here to start using AI tutor tools.</p>
-              <button type="button" onClick={() => onNavigate('library')}>
-                Open library
-              </button>
-            </div>
-          )}
-
-          {visibleDocuments.length > 0 && (
-            <>
-              <p className="ai-tutor-result-note">
-                Showing {visibleDocuments.length} of {documents.length} PDFs
-              </p>
-              <div className="ai-tutor-document-list">
-                {visibleDocuments.map((document) => (
-                  <article key={document.id}>
-                    <div>
-                      <span>{document.has_extracted_text ? 'Ready' : 'Processing'}</span>
-                      <h3>{document.original_filename}</h3>
-                      <p>Status: {document.processing_status}</p>
-                    </div>
-
-                    <button type="button" onClick={() => onOpenDocument(document.id, selectedTool)}>
-                      Open {selectedToolInfo?.title}
-                    </button>
-                  </article>
-                ))}
-              </div>
-            </>
-          )}
-        </section>
-      </main>
-    </div>
+        </form>
+      )}
+      {confirmClear && (
+        <DeleteDialog title="Clear this conversation?"
+          description="This removes the questions and answers for this PDF. The PDF and other study materials are kept."
+          confirmText="Clear conversation" pendingText="Clearing..."
+          onDelete={(options) => clearTutorHistory(documentId, options)}
+          onCancel={() => setConfirmClear(false)}
+          onDeleted={() => {
+            setUpdatedTurns(emptyTurns)
+            setConfirmClear(false)
+            setNotice('Conversation cleared.')
+          }} />
+      )}
+    </section>
   )
 }
 
-export default AITutorPage
+export default function AITutorPage({ documentId, onNavigate, onOpenDocument }) {
+  const documents = useResource(getDocuments)
+  const materials = Array.isArray(documents.data) ? documents.data : documents.data?.documents ?? []
+  const options = documentOptions(materials)
+  const selected = documentId == null ? '' : String(documentId)
+  const selectedPDF = options.find(({ value }) => value === selected)
+
+  return (
+    <div className="sp-page sp-tutor">
+      <header className="sp-page-heading">
+        <h1>AI Tutor</h1>
+      </header>
+      <div className="sp-tutor-selector">
+        <StudyPicker label="Study PDF" value={selected} options={options}
+          placeholder={selected ? `PDF #${selected}` : 'Choose a PDF'}
+          onChange={(value) => navigateTo(tutorPath(value))} />
+        {selectedPDF && (
+          <button className="sp-button sp-secondary" type="button" onClick={() => onOpenDocument(selected)}>
+            Open document
+          </button>
+        )}
+      </div>
+      <ResourceState resource={documents} loading="Loading PDFs..." failure="Could not load your PDFs." />
+      {selected ? <TutorConversation key={selected} documentId={selected} /> : (
+        documents.status === 'success' && options.length === 0 && (
+          <div className="sp-tutor-empty">
+            <h2>No PDFs yet</h2>
+            <button className="sp-button sp-secondary" type="button" onClick={() => onNavigate('library')}>
+              Open library
+            </button>
+          </div>
+        )
+      )}
+    </div>
+  )
+}

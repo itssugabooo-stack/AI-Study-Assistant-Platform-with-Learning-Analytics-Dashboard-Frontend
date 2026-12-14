@@ -1,4 +1,4 @@
-function ThemeToggle({ theme, onToggleTheme }) {
+function ThemeToggle({ theme, onToggleTheme, labelled = false }) {
   const target = theme === 'night' ? 'light' : 'dark'
   const label = `Switch to ${target} mode`
 
@@ -15,6 +15,7 @@ function ThemeToggle({ theme, onToggleTheme }) {
         <span className="sp-theme-icon sp-theme-sun" />
         <span className="sp-theme-icon sp-theme-moon" />
       </span>
+      {labelled && <span className="sp-theme-toggle-label">{label}</span>}
     </button>
   )
 }
