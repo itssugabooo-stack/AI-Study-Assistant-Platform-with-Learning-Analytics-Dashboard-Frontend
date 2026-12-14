@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { deleteAccount, getCurrentUser, getGoogleAuthConfig } from '../api/auth'
 import ChangePasswordForm from '../components/ChangePasswordForm'
 import DeleteDialog from '../components/DeleteDialog'
@@ -12,6 +12,9 @@ import useStudyMutation from '../useStudyMutation'
 function ConnectGoogleForm({ onCancel }) {
   const [password, setPassword] = useState('')
   const mutation = useStudyMutation()
+  const passwordInput = useRef(null)
+
+  useEffect(() => { passwordInput.current?.focus() }, [])
 
   async function submit(event) {
     event.preventDefault()
@@ -21,9 +24,15 @@ function ConnectGoogleForm({ onCancel }) {
   }
 
   return (
-    <form className="sp-google-link-form" onSubmit={submit}>
+    <form className="sp-google-link-form" aria-label="Confirm password to connect Google" onSubmit={submit}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && !mutation.pending) {
+          event.preventDefault()
+          onCancel()
+        }
+      }}>
       <PasswordField label="Current password" name="current-password" autoComplete="current-password"
-        value={password} onChange={(event) => setPassword(event.target.value)} required disabled={mutation.pending} />
+        ref={passwordInput} value={password} onChange={(event) => setPassword(event.target.value)} required disabled={mutation.pending} />
       {mutation.error && <p className="sp-error" role="alert">{googleErrorMessage(mutation.error, 'link')}</p>}
       <div className="sp-actions">
         <button className="sp-button sp-secondary" type="button" onClick={onCancel} disabled={mutation.pending}>Cancel</button>
@@ -40,9 +49,15 @@ export default function AccountPage({ onDeleted, googleNotice }) {
   const googleConfig = useResource(getGoogleAuthConfig)
   const [confirming, setConfirming] = useState(false)
   const [connecting, setConnecting] = useState(false)
+  const connectButton = useRef(null)
   const hasPassword = profile.data?.has_password !== false
   const connected = profile.data?.google_connected === true
   const googleEnabled = googleConfig.data?.enabled === true
+
+  function cancelConnecting() {
+    setConnecting(false)
+    requestAnimationFrame(() => connectButton.current?.focus())
+  }
 
   return (
     <div className="sp-page sp-account-page">
@@ -62,12 +77,33 @@ export default function AccountPage({ onDeleted, googleNotice }) {
       </section>
       {profile.status === 'success' && (connected || (googleEnabled && hasPassword)) && (
         <section className="sp-guided-band sp-connected-account" aria-labelledby="account-google-heading">
-          <h2 id="account-google-heading">Google sign-in</h2>
-          {connected
-            ? <p className="sp-muted" role={googleNotice ? 'status' : undefined}>{googleNotice || 'Google connected'}</p>
-            : connecting
-              ? <ConnectGoogleForm onCancel={() => setConnecting(false)} />
-              : <button className="sp-button sp-secondary" type="button" onClick={() => setConnecting(true)}>Connect Google</button>}
+          <h2 id="account-google-heading">Connected accounts</h2>
+          <div className="sp-account-provider">
+            <div className="sp-account-provider-identity">
+              <span className="sp-account-provider-mark" aria-hidden="true">
+                <img src="/images/google-g.png" width="20" height="20" alt="" />
+              </span>
+              <div>
+                <h3>Google</h3>
+                <p>{connected ? (hasPassword ? 'Additional sign-in method' : 'Only sign-in method') : 'Not connected'}</p>
+              </div>
+            </div>
+            {connected ? (
+              <span className="sp-account-provider-status">
+                {/* Lucide Circle Check, ISC license in DeleteIconButton.jsx. */}
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" />
+                </svg>
+                Connected
+              </span>
+            ) : !connecting && (
+              <button className="sp-button sp-secondary" type="button" ref={connectButton}
+                onClick={() => setConnecting(true)}>Connect Google</button>
+            )}
+          </div>
+          {connected && googleNotice && <p className="sp-visually-hidden" role="status">{googleNotice}</p>}
+          {!connected && connecting && <ConnectGoogleForm onCancel={cancelConnecting} />}
         </section>
       )}
       {profile.status === 'success' && hasPassword && (
