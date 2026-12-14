@@ -12,27 +12,34 @@ import './studyPlanPage.css'
 const labels = {
   resume: ['Unsubmitted quiz', 'Resume quiz'],
   review: ['Needs review', 'Review concepts'],
-  start: ['Unfinished section', 'Open section'],
+  start: ['Unfinished', 'Open section'],
 }
 
 export function StudyPlanActions({ actions }) {
   return (
-    <ol className="sp-adaptive-actions">
+    <ol className="sp-adaptive-actions" role="list">
       {actions.map((action, index) => (
         <li key={`${action.section_id}:${action.part_id ?? ''}`} className={index === 0 ? 'sp-adaptive-first' : undefined}>
           <span className="sp-adaptive-rank" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
           <div className="sp-adaptive-context">
-            <div className="sp-adaptive-kind" data-kind={action.kind}>{index === 0 && <span>Up next / </span>}{labels[action.kind][0]}</div>
+            <div className="sp-adaptive-meta">
+              {index === 0 && <span className="sp-adaptive-next">Up next</span>}
+              <span className="sp-adaptive-kind" data-kind={action.kind}>{labels[action.kind][0]}</span>
+            </div>
             <h3>{action.section_title}</h3>
-            <p className="sp-muted">{action.document_title}{action.part_number != null && ` / Part ${action.part_number}`}</p>
-            <p>{action.reason}</p>
+            <p className="sp-adaptive-document">
+              {action.document_title}{action.part_number != null && <> <span className="sp-adaptive-part">
+                <span aria-hidden="true">&middot;</span> Part {action.part_number}
+              </span></>}
+            </p>
+            {action.kind !== 'start' && <p className="sp-adaptive-reason">{action.reason}</p>}
             {action.missed_topics.length > 0 && (
               <ul className="sp-adaptive-topics" aria-label="Missed concepts">
                 {action.missed_topics.map((topic, topicIndex) => <li key={topicIndex}>{topic}</li>)}
               </ul>
             )}
           </div>
-          <RouteLink className={index === 0 ? 'sp-button sp-primary' : 'sp-button sp-secondary'}
+          <RouteLink className={`sp-button sp-adaptive-link ${index === 0 ? 'sp-primary' : 'sp-secondary'}`}
             to={studyPath(action.document_id, action.section_id, action.part_id)}
             aria-label={`${labels[action.kind][1]}: ${action.section_title}${action.part_number != null ? `, part ${action.part_number}` : ''}`}>
             {labels[action.kind][1]} <span aria-hidden="true">&rarr;</span>

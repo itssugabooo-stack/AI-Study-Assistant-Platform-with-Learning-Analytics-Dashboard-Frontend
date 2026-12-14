@@ -11,7 +11,7 @@ after(() => server.close())
 
 const api = await server.ssrLoadModule('/src/api/admin.js')
 
-test('admin and reporting requests match the authenticated Release 4 contract', async (t) => {
+test('admin requests match the authenticated Release 4 contract', async (t) => {
   const { signal } = new AbortController()
   Object.defineProperty(globalThis, 'localStorage', {
     configurable: true, value: { getItem: () => 'test-token' },
@@ -24,9 +24,6 @@ test('admin and reporting requests match the authenticated Release 4 contract', 
       request.method ?? 'GET', parsed.pathname + parsed.search, request.body ? JSON.parse(request.body) : null,
     ])
   })
-  const report = { document_id: 12, category: 'other', note: 'Check this' }
-  assert.deepEqual(await api.createReport(report, { signal }), ['POST', '/reports', report])
-  assert.deepEqual(await api.getMyReports({ signal }), ['GET', '/reports/me', null])
   assert.deepEqual(await api.getAdminStats({ signal }), ['GET', '/admin/stats', null])
   assert.deepEqual(await api.getAdminStudents({ signal, query: 'Ada & Co', offset: 20 }),
     ['GET', '/admin/students?limit=20&offset=20&q=Ada+%26+Co', null])

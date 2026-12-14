@@ -1,14 +1,6 @@
-import { apiGet, apiPatch, apiPost } from './client'
+import { apiGet, apiPatch } from './client'
 
 export const ADMIN_PAGE_SIZE = 20
-
-export function createReport(report, options) {
-  return apiPost('/reports', report, options)
-}
-
-export function getMyReports(options) {
-  return apiGet('/reports/me', options)
-}
 
 export function getAdminStats(options) {
   return apiGet('/admin/stats', options)

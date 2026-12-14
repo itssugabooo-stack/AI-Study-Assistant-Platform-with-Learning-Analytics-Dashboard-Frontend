@@ -10,8 +10,6 @@ import GuidedStudyPage from './pages/GuidedStudyPage'
 import StudyDashboardPage from './pages/StudyDashboardPage'
 import PracticePage from './pages/PracticePage'
 import StudyPlanPage from './pages/StudyPlanPage'
-import StudyReportPage from './pages/StudyReportPage'
-import AITutorPage from './pages/AITutorPage'
 import AdminPage from './pages/AdminPage'
 import AccountPage from './pages/AccountPage'
 import ErrorPage from './pages/ErrorPage'
@@ -179,12 +177,6 @@ function App() {
       break
     case 'study-plan':
       content = <StudyPlanPage onNavigate={navigate} onOpenDocument={openDocument} />
-      break
-    case 'activity-report':
-      content = <StudyReportPage />
-      break
-    case 'ai-tutor':
-      content = <AITutorPage documentId={route.documentId} onNavigate={navigate} onOpenDocument={openDocument} />
       break
     case 'admin':
       content = <AdminPage />

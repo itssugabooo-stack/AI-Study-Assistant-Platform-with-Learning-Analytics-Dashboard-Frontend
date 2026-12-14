@@ -89,12 +89,7 @@ export default function StudyDashboardPage({ onUpload }) {
     <div className="sp-page sp-dashboard sp-study-dashboard">
       <header className="sp-page-heading">
         <div><p className="sp-guided-kicker">Study progress</p><h1>Dashboard</h1></div>
-        <div className="sp-actions">
-          <RouteLink to={workspacePaths['activity-report'] ?? '/activity-report'} className="sp-button sp-secondary">
-            Activity report <span aria-hidden="true">&rarr;</span>
-          </RouteLink>
-          {(!data || data.documents.length > 0) && <button className="sp-button sp-secondary" type="button" onClick={onUpload}>+ Upload PDF</button>}
-        </div>
+        {(!data || data.documents.length > 0) && <button className="sp-button sp-secondary" type="button" onClick={onUpload}>+ Upload PDF</button>}
       </header>
       <ResourceState resource={resource} loading="Loading study progress..." failure="Study progress is temporarily unavailable." />
       {data && (
