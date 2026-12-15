@@ -47,7 +47,12 @@ test('password feedback gives one actionable hint and switches to success', asyn
 
   const incomplete = getPasswordPolicy('OrbitQuiz', blocklist)
   assert.equal(incomplete.allowed, false)
+  assert.equal(incomplete.tone, 'error')
   assert.equal(incomplete.hint, 'Add a number and a symbol.')
+
+  assert.deepEqual(getPasswordPolicy('OrbitQuiz7Moon', blocklist), {
+    allowed: false, tone: 'error', hint: 'Add a symbol, such as ! or #.',
+  })
 
   const ready = getPasswordPolicy('OrbitQuiz7!Moon', blocklist)
   assert.deepEqual(ready, {

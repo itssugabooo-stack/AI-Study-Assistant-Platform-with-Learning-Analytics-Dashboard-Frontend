@@ -24,6 +24,10 @@ export function getPasswordEmailConfig({ signal } = {}) {
   return apiGet('/auth/password-email/config', { auth: false, signal })
 }
 
+export function checkEmailLink(token, purpose, { signal } = {}) {
+  return apiPost('/auth/email-link/check', { token, purpose }, { auth: false, signal })
+}
+
 export function requestRegistration(email, { signal, resendKey } = {}) {
   return apiPost('/auth/register/start', { email, resend_key: resendKey }, { auth: false, signal })
 }

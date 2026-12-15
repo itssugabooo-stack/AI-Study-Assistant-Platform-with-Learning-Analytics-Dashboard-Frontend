@@ -1,19 +1,21 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import AuthLayout from '../components/AuthLayout'
 import EmailRequestForm from '../components/EmailRequestForm'
 import PasswordField from '../components/PasswordField'
 import PasswordHint from '../components/PasswordHint'
+import ResourceState from '../components/ResourceState'
 import RouteLink from '../components/RouteLink'
-import { finishPasswordReset, registerUser, requestPasswordReset } from '../api/auth'
+import { checkEmailLink, finishPasswordReset, registerUser, requestPasswordReset } from '../api/auth'
 import { readEmailLink } from '../security/emailLink'
 import usePasswordPolicy from '../security/usePasswordPolicy'
+import useResource from '../useResource'
 
 export default function EmailAccountPage({ page, ...layout }) {
   const recovery = page === 'password-reset'
   const forgot = page === 'password-forgot'
   const [token] = useState(() => readEmailLink(window.location.hash))
   const [completed, setCompleted] = useState(false)
-  const [expired, setExpired] = useState(false)
+  const [rejected, setRejected] = useState(false)
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
   const [confirmation, setConfirmation] = useState('')
@@ -21,8 +23,14 @@ export default function EmailAccountPage({ page, ...layout }) {
   const [pending, setPending] = useState(false)
   const inFlight = useRef(null)
   const policy = usePasswordPolicy(password, !forgot)
+  const loadLink = useCallback(({ signal }) => {
+    if (forgot || !token) return null
+    return checkEmailLink(token, recovery ? 'reset' : 'register', { signal })
+  }, [token, forgot, recovery])
+  const link = useResource(loadLink)
   const mismatch = Boolean(confirmation) && password !== confirmation
-  const valid = Boolean(token && !expired)
+  const unavailable = !token || rejected || link.error?.code === 'invalid_email_link'
+  const valid = !unavailable && link.status === 'success'
   const restart = recovery ? '/forgot-password' : '/sign-up'
 
   useLayoutEffect(() => {
@@ -52,7 +60,11 @@ export default function EmailAccountPage({ page, ...layout }) {
       setCompleted(true)
     } catch (failure) {
       if (controller.signal.reason?.name === 'AbortError') return
-      if (failure.code === 'invalid_email_link') setExpired(true)
+      if (failure.code === 'invalid_email_link') {
+        setRejected(true)
+        setPassword('')
+        setConfirmation('')
+      }
       else if (failure.code === 'weak_password' || failure.code === 'common_password') setError(failure.message)
       else setError('We could not complete that request. Try again, or sign in if it already succeeded.')
     } finally {
@@ -65,13 +77,18 @@ export default function EmailAccountPage({ page, ...layout }) {
   return (
     <AuthLayout {...layout}>
       <h1>{forgot ? 'Forgot password' : completed ? (recovery ? 'Password reset' : 'Account created')
-        : !valid ? 'Link unavailable' : recovery ? 'Choose a new password' : 'Finish creating your account'}</h1>
+        : unavailable ? 'Link unavailable' : link.status === 'loading' ? 'Checking your link'
+          : link.status === 'error' ? 'Could not check your link'
+            : recovery ? 'Choose a new password' : 'Finish creating your account'}</h1>
       {forgot ? <EmailRequestForm send={requestPasswordReset} recovery />
         : completed ? <p className="sp-auth-session-notice" role="status">Sign in with your email and password.</p>
-          : !valid ? <>
+          : unavailable ? <>
             <p className="sp-muted">This link has expired, has already been used, or is incomplete.</p>
             <p><RouteLink className="sp-text-button" to={restart}>Request a new link</RouteLink></p>
-          </> : (
+          </> : !valid ? (
+            <ResourceState resource={link} variant="heading" loading="Verifying the link..."
+              failure="We could not verify this link right now. Please try again." />
+          ) : (
             <form onSubmit={submit}>
               {!recovery && <label className="sp-field">
                 Full name

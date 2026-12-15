@@ -10,6 +10,26 @@ export const workspacePaths = {
 }
 
 const workspacePages = new Map(Object.entries(workspacePaths).map(([page, path]) => [path, page]))
+export const adminPaths = {
+  dashboard: workspacePaths.admin,
+  students: '/admin/students',
+  analytics: '/admin/analytics',
+  ai: '/admin/ai',
+  health: '/admin/health',
+  activity: '/admin/activity',
+}
+const adminViews = new Map(Object.entries(adminPaths).map(([view, path]) => [path, view]))
+
+export function roleHome(role) {
+  if (role === 'student') return workspacePaths.dashboard
+  if (role === 'admin') return workspacePaths.admin
+  return null
+}
+
+export function workspaceRedirect(role, route) {
+  if (route.page === 'account') return null
+  return (route.page === 'admin') === (role === 'admin') ? null : roleHome(role)
+}
 const documentTools = ['summary', 'flashcards', 'quiz', 'roadmap']
 const navigationEvent = 'studypilot:navigate'
 
@@ -36,6 +56,8 @@ export function readRoute(url, guided = guidedStudyEnabled) {
     }
   }
 
+  const adminView = adminViews.get(pathname)
+  if (adminView) return { page: 'admin', workspace: true, adminView }
   const workspacePage = workspacePages.get(pathname)
   if (workspacePage) return { page: workspacePage, workspace: true }
 

@@ -32,12 +32,15 @@ export function getPasswordPolicy(password, blocklist) {
   if (missing.some(({ id }) => id === 'bytes')) {
     return feedback('Your password is too long.', 'error')
   }
+  if (missing.length === 1 && missing[0].id === 'symbol') {
+    return feedback('Add a symbol, such as ! or #.', 'error')
+  }
   const missingCharacters = missing.filter(({ label }) => label).map(({ label }) => label)
   const missingLength = missing.some(({ id }) => id === 'length')
   if (missingLength || missingCharacters.length) {
     const lengthHint = missingLength ? 'Use at least 8 characters.' : ''
     const characterHint = missingCharacters.length ? `Add ${formatList.format(missingCharacters)}.` : ''
-    return feedback([lengthHint, characterHint].filter(Boolean).join(' '))
+    return feedback([lengthHint, characterHint].filter(Boolean).join(' '), 'error')
   }
   if (blocklist.status === 'loading') return feedback('Checking password...')
   if (blocklist.status === 'unavailable') {
