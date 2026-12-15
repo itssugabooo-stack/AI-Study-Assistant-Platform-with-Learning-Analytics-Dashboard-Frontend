@@ -25,7 +25,8 @@ function Navigation({ currentPage, onNavigate }) {
   )
 }
 
-function WorkspaceShell({ currentPage, routeKey, onLogout, theme, onToggleTheme, children }) {
+function WorkspaceShell({ currentPage, routeKey, onLogout, theme, onToggleTheme, children,
+  nav: Nav = Navigation, homePath = workspacePaths.dashboard, identity }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const menuButton = useRef(null)
   const main = useRef(null)
@@ -64,24 +65,32 @@ function WorkspaceShell({ currentPage, routeKey, onLogout, theme, onToggleTheme,
       theme={theme} onToggleTheme={onToggleTheme} onLogout={onLogout} />
   )
 
+  const brand = (
+    <RouteLink className="sp-brand-button" to={homePath} onNavigate={() => handleNavigate('dashboard')}
+      aria-label={identity ? 'StudyPilot administrator dashboard' : 'StudyPilot overview'}>
+      <Logo />
+      {identity && <span className="sp-workspace-identity">{identity}</span>}
+    </RouteLink>
+  )
+
   return (
-    <div className="sp-shell" onKeyDown={handleMenuKey}>
+    <div className={identity ? 'sp-shell sp-admin-shell' : 'sp-shell'} onKeyDown={handleMenuKey}>
       <a className="sp-skip-link" href="#workspace-main" onClick={(event) => {
         event.preventDefault()
         main.current.focus()
       }}>Skip to content</a>
       <aside className="sp-sidebar">
-        <RouteLink className="sp-brand-button" to={workspacePaths.dashboard} onNavigate={() => handleNavigate('dashboard')} aria-label="StudyPilot overview"><Logo /></RouteLink>
-        <Navigation currentPage={currentPage} onNavigate={handleNavigate} />
+        {brand}
+        <Nav currentPage={currentPage} onNavigate={handleNavigate} />
         {accountActions}
       </aside>
       <header className="sp-mobile-header">
         <div className="sp-mobile-bar">
-          <RouteLink className="sp-brand-button" to={workspacePaths.dashboard} onNavigate={() => handleNavigate('dashboard')} aria-label="StudyPilot overview"><Logo /></RouteLink>
+          {brand}
           <button className="sp-button sp-secondary" type="button" ref={menuButton} aria-expanded={menuOpen} aria-controls="mobile-navigation" onClick={() => setMenuOpen(!menuOpen)}>Menu</button>
         </div>
         <div className="sp-mobile-menu" id="mobile-navigation" hidden={!menuOpen}>
-          <Navigation currentPage={currentPage} onNavigate={handleNavigate} />
+          <Nav currentPage={currentPage} onNavigate={handleNavigate} />
           {accountActions}
         </div>
       </header>

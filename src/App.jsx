@@ -14,7 +14,7 @@ import AdminPage from './pages/AdminPage'
 import AccountPage from './pages/AccountPage'
 import ErrorPage from './pages/ErrorPage'
 import PageBoundary from './components/PageBoundary'
-import WorkspaceShell from './components/WorkspaceShell'
+import WorkspaceGate from './components/WorkspaceGate'
 import { logoutUser } from './api/auth'
 import { getToken, sessionExpiredEvent } from './api/client'
 import { guidedStudyEnabled } from './guidedStudyFlag'
@@ -34,6 +34,7 @@ function App() {
   const route = readRoute(url)
   const currentPage = route.page
   const requiresSignIn = route.workspace && !getToken()
+  const [sessionId, resetSession] = useState(0)
   const [theme, setTheme] = useState(() => {
     const savedTheme = localStorage.getItem('studypilot-theme')
     return savedTheme === 'day' || savedTheme === 'night' ? savedTheme : 'day'
@@ -64,11 +65,14 @@ function App() {
 
   useEffect(() => {
     function handleSessionExpired() {
+      resetSession(value => value + 1)
       redirectToSignIn({ sessionExpired: true })
     }
 
     function handleStorage(event) {
-      if ((event.key === 'access_token' || event.key === null) && !getToken()) redirectToSignIn()
+      if (event.key !== 'access_token' && event.key !== null) return
+      resetSession(value => value + 1)
+      if (!getToken()) redirectToSignIn()
     }
 
     window.addEventListener(sessionExpiredEvent, handleSessionExpired)
@@ -121,7 +125,7 @@ function App() {
     return <EmailAccountPage key={currentPage} {...themeControls} onBack={openHome} page={currentPage} />
   }
 
-  if (currentPage === 'home' || currentPage === 'login') {
+  if (!getToken() && (currentPage === 'home' || currentPage === 'login')) {
     const returnPath = readReturnPath(url)
     const destination = returnPath ?? workspacePaths.dashboard
     function finishLogin() {
@@ -148,7 +152,7 @@ function App() {
     )
   }
 
-  const routeKey = route.documentId ? `${currentPage}-${route.documentId}` : currentPage
+  const routeKey = route.documentId ? `${currentPage}-${route.documentId}` : route.adminView ?? currentPage
   let content
   switch (currentPage) {
     case 'dashboard':
@@ -179,28 +183,23 @@ function App() {
       content = <StudyPlanPage onNavigate={navigate} onOpenDocument={openDocument} />
       break
     case 'admin':
-      content = <AdminPage />
+      content = <AdminPage view={route.adminView} />
       break
     case 'account':
       content = <AccountPage onDeleted={handleLogout} googleNotice={window.history.state?.googleNotice} />
       break
   }
 
-  function recoverWorkspace() {
-    if (currentPage === 'dashboard') handleLogout()
-    else navigate('dashboard')
-  }
-
   return (
-    <WorkspaceShell {...themeControls} currentPage={currentPage} routeKey={routeKey} onLogout={handleLogout}>
-      <PageBoundary key={routeKey} recovery={{
+    <WorkspaceGate key={sessionId} {...themeControls} route={route} routeKey={routeKey} onLogout={handleLogout}>
+      {home => <PageBoundary key={routeKey} recovery={{
         embedded: true,
-        onBack: recoverWorkspace,
-        backLabel: currentPage === 'dashboard' ? 'Back to sign-in entry' : 'Back to overview',
+        onBack: url.pathname === home ? handleLogout : () => navigateTo(home),
+        backLabel: url.pathname === home ? 'Sign out' : 'Back to dashboard',
       }}>
         {content}
-      </PageBoundary>
-    </WorkspaceShell>
+      </PageBoundary>}
+    </WorkspaceGate>
   )
 }
 
