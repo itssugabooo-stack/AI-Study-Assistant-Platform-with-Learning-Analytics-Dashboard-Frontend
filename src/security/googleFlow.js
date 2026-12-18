@@ -8,6 +8,8 @@ const tokenFormat = /^[A-Za-z0-9_-]{43}$/
 const sessionChanged = 'Your StudyPilot session changed. Please start again.'
 const expired = 'This Google confirmation expired. Please start again.'
 const unavailable = 'We could not connect to Google. Please try again.'
+// The first public request may need to wake the hosted API.
+export const googleSignInTimeoutMs = 90_000
 
 function base64Url(bytes) {
   return btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
@@ -49,7 +51,7 @@ export async function startGoogleFlow({ intent = 'sign-in', mode = 'login', retu
   if (!signIn) body.intent = intent
   if (intent === 'link') body.current_password = password
 
-  const timeout = AbortSignal.timeout(25_000)
+  const timeout = AbortSignal.timeout(signIn ? googleSignInTimeoutMs : 25_000)
   const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout
   const response = await startGoogleAuth(body, { signIn, signal: requestSignal })
   requestSignal.throwIfAborted()

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, test } from 'node:test'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
 
 const server = await createServer({
@@ -38,6 +40,26 @@ function browser(t, initialToken = null) {
   t.after(() => { delete globalThis.window })
   return { session, replacements, redirects, location, token: () => token }
 }
+
+test('sign-in and sign-up offer Google before the availability check returns', async () => {
+  const { default: LoginPage } = await server.ssrLoadModule('/src/pages/LoginPage.jsx')
+  for (const mode of ['login', 'signup']) {
+    const html = renderToStaticMarkup(createElement(LoginPage, { mode, theme: 'day' }))
+    assert.match(html, /Continue with Google/)
+    assert.match(html, /Email address/)
+  }
+})
+
+test('Google sign-in allows a slow first response without repeating the start request', async (t) => {
+  const ui = browser(t)
+  const { startGoogleFlow } = await loadFlow()
+  const timeout = t.mock.method(AbortSignal, 'timeout')
+  const request = t.mock.method(globalThis, 'fetch', async () => Response.json({ authorization_url: googleUrl }))
+  await startGoogleFlow()
+  assert.ok(timeout.mock.calls[0].arguments[0] >= 60_000)
+  assert.equal(request.mock.callCount(), 1)
+  assert.deepEqual(ui.redirects, [googleUrl])
+})
 
 test('Google callback is a public route', async () => {
   const { readRoute } = await server.ssrLoadModule('/src/routes.js')
