@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useLayoutEffect, useRef, useState } from "react";
 import { getDocument, getDocumentPdf } from "../api/documents";
 import {
   getStudyMaterials,
@@ -24,6 +24,8 @@ import { openPdf } from "../openPdf";
 import { documentPath, workspacePaths } from "../routes";
 import useResource from "../useResource";
 import ErrorPage from "./ErrorPage";
+
+const DocumentSummary = lazy(() => import("../components/DocumentSummary"));
 
 const tools = [
   {
@@ -386,7 +388,7 @@ function DocumentWorkspacePage({
             <div className="sp-section-heading">
               <div>
                 <h2 id="tool-title">{tool?.label}</h2>
-                {!showQuiz && tool?.description && <p>{tool.description}</p>}
+                {!showQuiz && !(activeTool === "summary" && material) && tool?.description && <p>{tool.description}</p>}
               </div>
               {tool && !generationBlocked && (
                 <>
@@ -447,9 +449,9 @@ function DocumentWorkspacePage({
               )}
 
             {material && activeTool === "summary" && (
-              <p className="sp-reading">
-                {material.summary || "This PDF returned an empty summary."}
-              </p>
+              <Suspense fallback={<Skeleton label="Loading summary…" />}>
+                <DocumentSummary summary={material.summary} provider={material.provider} />
+              </Suspense>
             )}
             {activeTool === "flashcards" && (
               <DocumentFlashcards key={documentId} documentId={documentId} generated={material?.flashcards} />

@@ -347,7 +347,25 @@ p { line-height: 1.6; overflow-wrap: anywhere; }
 .sp-tool-rail { display: grid; gap: 4px; position: sticky; top: 24px; }
 .sp-tool-picker { display: none; }
 .sp-tool-panel { min-width: 0; padding: clamp(16px, 3vw, 28px); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); min-height: 205px; animation: sp-enter .2s ease-out both; }
-.sp-reading { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; font: inherit; }
+.sp-reading, .sp-summary {
+  border-top: 1px solid var(--line); padding-top: 20px;
+  overflow-wrap: anywhere; line-height: 1.6;
+}
+.sp-reading, .sp-summary pre { white-space: pre-wrap; }
+.sp-summary > * { max-width: 75ch; margin: 0; }
+.sp-summary > * + * { margin-top: 10px; }
+.sp-summary h3 { color: var(--accent); font-size: 1.1rem; line-height: 1.35; }
+.sp-summary > :not(hr) + h3 { margin-top: 24px; }
+.sp-summary :is(ul, ol) { padding-inline-start: 1.3rem; margin-bottom: 0; }
+.sp-summary ul { list-style: disc; }
+.sp-summary ol { list-style: decimal; }
+.sp-summary li { padding-inline-start: .25rem; }
+.sp-summary li::marker { color: var(--accent); }
+.sp-summary li + li, .sp-summary li :is(ul, ol, p + p) { margin-top: 6px; }
+.sp-summary li ul { list-style: circle; }
+.sp-summary hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
+.sp-summary blockquote { border-inline-start: 3px solid var(--control); padding-inline-start: 14px; }
+.sp-summary code { background: var(--wash); font-size: .9em; padding: .1em .25em; }
 .sp-flashcards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; }
 .sp-flashcards details { border: 1px solid var(--line); border-radius: 8px; padding: 9px 13px; overflow-wrap: anywhere; }
 .sp-flashcards summary { min-height: 28px; cursor: pointer; font-weight: 650; }
